@@ -2,11 +2,12 @@
 
 # MagicLink
 
-!!! note "Icons"
-    This documentation implements additional styling with CSS that inserts icons before special links, such as GitHub,
-    logos, bug icons, etc. MagicLink does not inject icons or CSS to insert icons, but it is left to the user to
-    implement (if desired) via the provided [classes](#css). User's are free to reference this
-    [documentation's source][magiclink-icons] to learn how.
+/// note | Icons
+This documentation implements additional styling with CSS that inserts icons before special links, such as GitHub,
+logos, bug icons, etc. MagicLink does not inject icons or CSS to insert icons, but it is left to the user to
+implement (if desired) via the provided [classes](#css). User's are free to reference this
+[documentation's source][magiclink-icons] to learn how.
+///
 
 ## Overview
 
@@ -15,13 +16,14 @@ email links. It can auto-convert repository links (GitHub, GitLab, and Bitbucket
 shorthand format. MagicLink can also be configured to directly auto-link the aforementioned shorthand format.
 
 If you happen to have some conflicts with syntax for a specific case, you can always revert to the old auto-link format
-as well: `#!md <https://www.link.com>`. If enabled, repository link shortening will be applied to the the angle
-bracketed auto-link format as well.
+as well: `#!md <https://www.link.com>`. If enabled, repository link shortening will be applied to the angle bracketed
+  auto-link format as well.
 
-!!! tip "SaneHeaders"
-    It is also recommended to use [SaneHeaders](./saneheaders.md) when using MagicLink to avoid problems when specifying
-    a repository bug (using the syntax `#1`) at the start of a line. Python Markdown, by default, will treat `#1` as a
-    header if detected at the start of a line without SaneHeaders.
+/// tip | SaneHeaders
+It is also recommended to use [SaneHeaders](./saneheaders.md) when using MagicLink to avoid problems when specifying
+a repository bug (using the syntax `#1`) at the start of a line. Python Markdown, by default, will treat `#1` as a
+header if detected at the start of a line without SaneHeaders.
+///
 
 The MagicLink extension can be included in Python Markdown by using the following:
 
@@ -37,34 +39,32 @@ auto-linked. There are some limitations placed on MagicLink to keep it from aggr
 part of links. If you have a link that cannot be detected, you can always use the old style angle bracketed link format:
 `#!md <https://www.link.com>`.
 
-!!! example "Auto-Linking Example"
+```text title="Auto-Linking"
+- Just paste links directly in the document like this: https://google.com.
+- Or even an email address: fake.email@email.com.
+```
 
-    === "Output"
-        ```md-render
-        ---
-        extensions:
-        - pymdownx.magiclink
-        - pymdownx.saneheaders
-        - markdown.extensions.attr_list
+/// html | div.result
+```md-render
+---
+extensions:
+- pymdownx.magiclink
+- pymdownx.saneheaders
+- markdown.extensions.attr_list
 
-        extension_configs:
-          pymdownx.magiclink:
-            repo_url_shortener: true
-            repo_url_shorthand: true
-            social_url_shorthand: true
-            social_url_shortener: true
-            user: facelessuser
-            repo: pymdown-extensions
-        ---
-        - Just paste links directly in the document like this: https://google.com.
-        - Or even an email address: fake.email@email.com{.magiclink-ignore}.
-        ```
-
-    === "Markdown"
-        ```
-        - Just paste links directly in the document like this: https://google.com.
-        - Or even an email address: fake.email@email.com.
-        ```
+extension_configs:
+  pymdownx.magiclink:
+    repo_url_shortener: true
+    repo_url_shorthand: true
+    social_url_shorthand: true
+    social_url_shortener: true
+    user: facelessuser
+    repo: pymdown-extensions
+---
+-   Just paste links directly in the document like this: https://google.com.
+-   Or even an email address: fake.email@email.com{.magiclink-ignore}.
+```
+///
 
 ## Shorthand Links
 
@@ -90,7 +90,7 @@ requests (!13{.magiclink-ignore}), GitHub Discussion (?1173{.magiclink-ignore}),
 (7d1b1902ea7fe00043a249564ed5032f08dd7152{.magiclink-ignore}), and compares
 (e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac{.magiclink-ignore}). You can also
 reference repositories (@facelessuser/pymdown-extensions{.magiclink-ignore}) and users
-(@facelessuser{.magiclink-ignore}). Mentions also works for social media (only Twitter is supported at this time).
+(@facelessuser{.magiclink-ignore}). Mentions also works for social media (only X is supported at this time).
 ```
 
 The syntax used is actually very similar to GitLab's syntax. GitLab was chosen as its syntax bridges the gaps between
@@ -114,45 +114,44 @@ If you are using this extension more generally, it may make more sense to set a 
 `provider`. There is no need to set a `user` or `repo` for a social media provider as the context is not useful for
 mentions. You will still be able to reference repository links with shorthand if it enabled, albeit in a longer format.
 
-!!! warning
-    Links are not verified, so make sure you are specifying valid issues, repositories, and users as they will be
-    auto-linked even if they are not valid.
+/// warning
+Links are not verified, so make sure you are specifying valid issues, repositories, and users as they will be
+auto-linked even if they are not valid.
+///
 
 ### Mentions
 
 Mentions of other users are performed with the following syntax: `@{user}`. To reference a provider other than your
 default, use the format `@{provider}:{user}`
 
-!!! example "Mention Example"
+```text title="Mentions"
+@facelessuser
 
-    === "Output"
-        ```md-render
-        ---
-        extensions:
-        - pymdownx.magiclink
-        - pymdownx.saneheaders
-        - markdown.extensions.attr_list
+@x:x
+```
 
-        extension_configs:
-          pymdownx.magiclink:
-            repo_url_shortener: true
-            repo_url_shorthand: true
-            social_url_shorthand: true
-            social_url_shortener: true
-            user: facelessuser
-            repo: pymdown-extensions
-        ---
-        @facelessuser
+/// html | div.result
+```md-render
+---
+extensions:
+- pymdownx.magiclink
+- pymdownx.saneheaders
+- markdown.extensions.attr_list
 
-        @twitter:twitter
-        ```
+extension_configs:
+  pymdownx.magiclink:
+    repo_url_shortener: true
+    repo_url_shorthand: true
+    social_url_shorthand: true
+    social_url_shortener: true
+    user: facelessuser
+    repo: pymdown-extensions
+---
+@facelessuser
 
-    === "Markdown"
-        ```
-        @facelessuser
-
-        @twitter:twitter
-        ```
+@x:x
+```
+///
 
 For code repository providers, you can also mention repositories.  This feature is actually inspired by the GitHub only
 extension @Python-Markdown/github-links, which performs *similar* auto-linking.  The syntax to auto-link a repository
@@ -161,36 +160,34 @@ with mentioning is very similar to auto-linking a user, except you append the re
 output for repository mentions omits the `@` symbol and will just show the user and repository, but you are free to
 style it with CSS to make it stand out more like has been done in this document.
 
-!!! example "Repository Mention Example"
+```text title="Repository Mentions"
+@facelessuser/pymdown-extensions
 
-    === "Output"
-        ```md-render
-        ---
-        extensions:
-        - pymdownx.magiclink
-        - pymdownx.saneheaders
-        - markdown.extensions.attr_list
+@gitlab:pycqa/flake8-engine
+```
 
-        extension_configs:
-          pymdownx.magiclink:
-            repo_url_shortener: true
-            repo_url_shorthand: true
-            social_url_shorthand: true
-            social_url_shortener: true
-            user: facelessuser
-            repo: pymdown-extensions
-        ---
-        @facelessuser/pymdown-extensions{.magiclink-ignore}
+/// html | div.result
+```md-render
+---
+extensions:
+- pymdownx.magiclink
+- pymdownx.saneheaders
+- markdown.extensions.attr_list
 
-        @gitlab:pycqa/flake8{.magiclink-ignore}
-        ```
+extension_configs:
+  pymdownx.magiclink:
+    repo_url_shortener: true
+    repo_url_shorthand: true
+    social_url_shorthand: true
+    social_url_shortener: true
+    user: facelessuser
+    repo: pymdown-extensions
+---
+@facelessuser/pymdown-extensions{.magiclink-ignore}
 
-    === "Markdown"
-        ```
-        @facelessuser/pymdown-extensions
-
-        @gitlab:pycqa/flake8
-        ```
+@gitlab:pycqa/flake8-engine{.magiclink-ignore}
+```
+///
 
 ### Issues, Pull Requests, and Discussions
 
@@ -207,70 +204,70 @@ The syntax was borrowed and adapted from GitLab as they use `!{num}` for pulls a
 own take for discussions. This syntax was
 mainly used to ensure we could provide context to the link generator. When rendering the actual links in your documents,
 it will use the syntax associated with the specified provider. If this is unsatisfactory, you can override this behavior
-with the `icons` option and all links will will use the same specified convention on output regardless of the provider.
+with the `icons` option and all links will use the same specified convention on output regardless of the provider.
 
-!!! example "Issue Example"
+```text title="Issues"
+#1
 
-    === "Output"
-        ```md-render
-        ---
-        extensions:
-        - pymdownx.magiclink
-        - pymdownx.saneheaders
-        - markdown.extensions.attr_list
+backrefs#1
 
-        extension_configs:
-          pymdownx.magiclink:
-            repo_url_shortener: true
-            repo_url_shorthand: true
-            social_url_shorthand: true
-            social_url_shortener: true
-            user: facelessuser
-            repo: pymdown-extensions
-        ---
-        #1{.magiclink-ignore}
+Python-Markdown/markdown#1
 
-        backrefs#1{.magiclink-ignore}
+gitlab:pycqa/flake8-engine#21
 
-        Python-Markdown/markdown#1{.magiclink-ignore}
+!13
 
-        gitlab:pycqa/flake8#385{.magiclink-ignore}
+backrefs!4
 
-        !13{.magiclink-ignore}
+Python-Markdown/markdown!598
 
-        backrefs!4{.magiclink-ignore}
+gitlab:pycqa/infrastructure!1
+```
 
-        Python-Markdown/markdown!598{.magiclink-ignore}
+/// html | div.result
+```md-render
+---
+extensions:
+- pymdownx.magiclink
+- pymdownx.saneheaders
+- markdown.extensions.attr_list
 
-        gitlab:pycqa/flake8!213{.magiclink-ignore}
-        ```
+extension_configs:
+  pymdownx.magiclink:
+    repo_url_shortener: true
+    repo_url_shorthand: true
+    social_url_shorthand: true
+    social_url_shortener: true
+    user: facelessuser
+    repo: pymdown-extensions
+---
+#1{.magiclink-ignore}
 
-    === "Markdown"
-        ```
-        #1
+backrefs#1{.magiclink-ignore}
 
-        backrefs#1
+Python-Markdown/markdown#1{.magiclink-ignore}
 
-        Python-Markdown/markdown#1
+gitlab:pycqa/flake8-engine#21{.magiclink-ignore}
 
-        gitlab:pycqa/flake8#385
+!13{.magiclink-ignore}
 
-        !13
+backrefs!4{.magiclink-ignore}
 
-        backrefs!4
+Python-Markdown/markdown!598{.magiclink-ignore}
 
-        Python-Markdown/markdown!598
+gitlab:pycqa/infrastructure!1{.magiclink-ignore}
+```
+///
 
-        gitlab:pycqa/flake8!213
-        ```
 
-!!! note "Note"
-    GitHub actually gives pull requests and issues unique values while GitLab and Bitbucket can have pulls with the same
-    ID as an issue. So with GitHub, you can use `#{num}` format for both issues and pulls, and GitHub will redirect you
-    to the appropriate issue or pull.
+/// note | Note
+GitHub actually gives pull requests and issues unique values while GitLab and Bitbucket can have pulls with the same
+ID as an issue. So with GitHub, you can use `#{num}` format for both issues and pulls, and GitHub will redirect you
+to the appropriate issue or pull.
 
-    GitLab and Bitbucket **must** specify pulls different from issues, hence the `!13` format. Though GitHub doesn't
-    *need* to use the pull format, you can if you like. This format was actually borrowed from GitLab.
+GitLab and Bitbucket **must** specify pulls different from issues, hence the `!13` format. Though GitHub doesn't
+*need* to use the pull format, you can if you like. This format was actually borrowed from GitLab.
+///
 
 ### Commits
 
@@ -279,44 +276,42 @@ you can denote a repository under the default user with `{repo}@{hash}` and a re
 `{user}/{repo}@{hash}`. Lastly, to reference an external provider, use the format `{provider}:{user}/{repo}@{hash}`. If
 the default provider is a social media provider, then only the latter syntax can be used.
 
-!!! example "Commit Example"
+```text title="Commits"
+181c06d1f11fa29961b334e90606ed1f1ec7a7cc
 
-    === "Output"
-        ```md-render
-        ---
-        extensions:
-        - pymdownx.magiclink
-        - pymdownx.saneheaders
-        - markdown.extensions.attr_list
+backrefs@cb4ecc5e7d8f7cdff0bb4482174f2ff0dcc35c61
 
-        extension_configs:
-          pymdownx.magiclink:
-            repo_url_shortener: true
-            repo_url_shorthand: true
-            social_url_shorthand: true
-            social_url_shortener: true
-            user: facelessuser
-            repo: pymdown-extensions
-        ---
-        181c06d1f11fa29961b334e90606ed1f1ec7a7cc{.magiclink-ignore}
+Python-Markdown/markdown@de5c696f94e8dde242c29d4be50b7bbf3c17fedb
 
-        backrefs@cb4ecc5e7d8f7cdff0bb4482174f2ff0dcc35c61{.magiclink-ignore}
+gitlab:pycqa/flake8-engine@ee18ac981e3dbaf3365a817663834c7b547f83cb
+```
 
-        Python-Markdown/markdown@de5c696f94e8dde242c29d4be50b7bbf3c17fedb{.magiclink-ignore}
+/// html | div.result
+```md-render
+---
+extensions:
+- pymdownx.magiclink
+- pymdownx.saneheaders
+- markdown.extensions.attr_list
 
-        gitlab:pycqa/flake8@8acf55e0f85233c51c291816d73d828cc62d30d1{.magiclink-ignore}
-        ```
+extension_configs:
+  pymdownx.magiclink:
+    repo_url_shortener: true
+    repo_url_shorthand: true
+    social_url_shorthand: true
+    social_url_shortener: true
+    user: facelessuser
+    repo: pymdown-extensions
+---
+181c06d1f11fa29961b334e90606ed1f1ec7a7cc{.magiclink-ignore}
 
-    === "Markdown"
-        ```
-        181c06d1f11fa29961b334e90606ed1f1ec7a7cc
+backrefs@cb4ecc5e7d8f7cdff0bb4482174f2ff0dcc35c61{.magiclink-ignore}
 
-        backrefs@cb4ecc5e7d8f7cdff0bb4482174f2ff0dcc35c61
+Python-Markdown/markdown@de5c696f94e8dde242c29d4be50b7bbf3c17fedb{.magiclink-ignore}
 
-        Python-Markdown/markdown@de5c696f94e8dde242c29d4be50b7bbf3c17fedb
-
-        gitlab:pycqa/flake8@8acf55e0f85233c51c291816d73d828cc62d30d1
-        ```
+gitlab:pycqa/flake8-engine@ee18ac981e3dbaf3365a817663834c7b547f83cb{.magiclink-ignore}
+```
+///
 
 ### Diff/Compare
 
@@ -329,44 +324,42 @@ user, prefix the repository: `{repo}@{hash1}...{hash2}`. And to specify a compar
 the user and repository: `{user}/{repo}@{hash1}...{hash2}`. Lastly, to reference an external provider, use the format
 `{provider}:{user}/{repo}@{hash1}...{hash2}`.
 
-!!! example "Compare Example"
+```text title="Comparisons"
+e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac
 
-    === "Output"
-        ```md-render
-        ---
-        extensions:
-        - pymdownx.magiclink
-        - pymdownx.saneheaders
-        - markdown.extensions.attr_list
+backrefs@88c6238a1c2cf71a96eb9abb4b0213f79d6ca81f...cb4ecc5e7d8f7cdff0bb4482174f2ff0dcc35c61
 
-        extension_configs:
-          pymdownx.magiclink:
-            repo_url_shortener: true
-            repo_url_shorthand: true
-            social_url_shorthand: true
-            social_url_shortener: true
-            user: facelessuser
-            repo: pymdown-extensions
-        ---
-        e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac{.magiclink-ignore}
+Python-Markdown/markdown@007bd2aa4c184b28f710d041a0abe78bffc0ec2e...de5c696f94e8dde242c29d4be50b7bbf3c17fedb
 
-        backrefs@88c6238a1c2cf71a96eb9abb4b0213f79d6ca81f...cb4ecc5e7d8f7cdff0bb4482174f2ff0dcc35c61{.magiclink-ignore}
+gitlab:pycqa/flake8-engine@0b063a10249558ede919bcd7f67c6aa563ba74ab...ee18ac981e3dbaf3365a817663834c7b547f83cb
+```
 
-        Python-Markdown/markdown@007bd2aa4c184b28f710d041a0abe78bffc0ec2e...de5c696f94e8dde242c29d4be50b7bbf3c17fedb{.magiclink-ignore}
+/// html | div.result
+```md-render
+---
+extensions:
+- pymdownx.magiclink
+- pymdownx.saneheaders
+- markdown.extensions.attr_list
 
-        gitlab:pycqa/flake8@1ecf97005a024391fb07ad8941f4d25c4e0aae6e...9bea7576ac33a8e4f72f87ffa81dfa10256fca6e{.magiclink-ignore}
-        ```
+extension_configs:
+  pymdownx.magiclink:
+    repo_url_shortener: true
+    repo_url_shorthand: true
+    social_url_shorthand: true
+    social_url_shortener: true
+    user: facelessuser
+    repo: pymdown-extensions
+---
+e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac{.magiclink-ignore}
 
-    === "Markdown"
-        ```
-        e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac
+backrefs@88c6238a1c2cf71a96eb9abb4b0213f79d6ca81f...cb4ecc5e7d8f7cdff0bb4482174f2ff0dcc35c61{.magiclink-ignore}
 
-        backrefs@88c6238a1c2cf71a96eb9abb4b0213f79d6ca81f...cb4ecc5e7d8f7cdff0bb4482174f2ff0dcc35c61
+Python-Markdown/markdown@007bd2aa4c184b28f710d041a0abe78bffc0ec2e...de5c696f94e8dde242c29d4be50b7bbf3c17fedb{.magiclink-ignore}
 
-        Python-Markdown/markdown@007bd2aa4c184b28f710d041a0abe78bffc0ec2e...de5c696f94e8dde242c29d4be50b7bbf3c17fedb
-
-        gitlab:pycqa/flake8@1ecf97005a024391fb07ad8941f4d25c4e0aae6e...9bea7576ac33a8e4f72f87ffa81dfa10256fca6e
-        ```
+gitlab:pycqa/flake8-engine@0b063a10249558ede919bcd7f67c6aa563ba74ab...ee18ac981e3dbaf3365a817663834c7b547f83cb{.magiclink-ignore}
+```
+///
 
 ## Repository Link Shortener
 
@@ -375,76 +368,72 @@ as the [repository shortcut links](#shorthand-links) feature.
 
 If we specify long form URLs from external providers, they will be shortened appropriately.
 
-!!! example "External Provider Example"
+```text title="External Provider"
+-   https://github.com/facelessuser
+-   https://github.com/facelessuser/pymdown-extensions
+-   https://gitlab.com/pycqa/flake8-engine/-/issues/21
+-   https://bitbucket.org/mrabarnett/mrab-regex/issues/260/extremely-slow-matching-using-ignorecase
+```
 
-    === "Output"
-        ```md-render
-        ---
-        extensions:
-        - pymdownx.magiclink
-        - pymdownx.saneheaders
-        - markdown.extensions.attr_list
+/// html | div.result
+```md-render
+---
+extensions:
+- pymdownx.magiclink
+- pymdownx.saneheaders
+- markdown.extensions.attr_list
 
-        extension_configs:
-          pymdownx.magiclink:
-            repo_url_shortener: true
-            repo_url_shorthand: true
-            social_url_shorthand: true
-            social_url_shortener: true
-            user: facelessuser
-            repo: pymdown-extensions
-        ---
-        - https://github.com/facelessuser
-        - <https://github.com/facelessuser/pymdown-extensions>{.magiclink-ignore}
-        - <https://gitlab.com/pycqa/flake8/issues/385>{.magiclink-ignore}
-        - <https://bitbucket.org/mrabarnett/mrab-regex/issues/260/extremely-slow-matching-using-ignorecase>{.magiclink-ignore}
-        ```
-
-    === "Markdown"
-        ```
-        - https://github.com/facelessuser
-        - https://github.com/facelessuser/pymdown-extensions
-        - https://gitlab.com/pycqa/flake8/issues/385
-        - https://bitbucket.org/mrabarnett/mrab-regex/issues/260/extremely-slow-matching-using-ignorecase
-        ```
+extension_configs:
+  pymdownx.magiclink:
+    repo_url_shortener: true
+    repo_url_shorthand: true
+    social_url_shorthand: true
+    social_url_shortener: true
+    user: facelessuser
+    repo: pymdown-extensions
+---
+-   <https://github.com/facelessuser>{.magiclink-ignore}
+-   <https://github.com/facelessuser/pymdown-extensions>{.magiclink-ignore}
+-   <https://gitlab.com/pycqa/flake8-engine/-/issues/21>{.magiclink-ignore}
+-   <https://bitbucket.org/mrabarnett/mrab-regex/issues/260/extremely-slow-matching-using-ignorecase>{.magiclink-ignore}
+```
+///
 
 When specifying links that reference the configured `provider`, `user`, and `repo`, some links will be shortened
 differently in light of that context.
 
-!!! example "Internal Provider Example"
+```text title="Internal Provider"
+-   https://github.com/facelessuser/pymdown-extensions/issues/1
+-   https://github.com/facelessuser/pymdown-extensions/pull/13
+-   https://github.com/facelessuser/pymdown-extensions/commit/3f6b07a8eeaa9d606115758d90f55fec565d4e2a
+-   https://github.com/facelessuser/pymdown-extensions/compare/e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac
+-   https://github.com/facelessuser/Rummage/commit/181c06d1f11fa29961b334e90606ed1f1ec7a7cc
+```
 
-    === "Output"
-        ```md-render
-        ---
-        extensions:
-        - pymdownx.magiclink
-        - pymdownx.saneheaders
-        - markdown.extensions.attr_list
+/// html | div.result
+```md-render
+---
+extensions:
+- pymdownx.magiclink
+- pymdownx.saneheaders
+- markdown.extensions.attr_list
 
-        extension_configs:
-          pymdownx.magiclink:
-            repo_url_shortener: true
-            repo_url_shorthand: true
-            social_url_shorthand: true
-            social_url_shortener: true
-            user: facelessuser
-            repo: pymdown-extensions
-        ---
-        - <https://github.com/facelessuser/pymdown-extensions/issues/1>{.magiclink-ignore}
-        - <https://github.com/facelessuser/pymdown-extensions/pull/13>{.magiclink-ignore}
-        - <https://github.com/facelessuser/pymdown-extensions/commit/3f6b07a8eeaa9d606115758d90f55fec565d4e2a>{.magiclink-ignore}
-        - <https://github.com/facelessuser/pymdown-extensions/compare/e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac>{.magiclink-ignore}
-        - <https://github.com/facelessuser/Rummage/commit/181c06d1f11fa29961b334e90606ed1f1ec7a7cc>{.magiclink-ignore}
-        ```
-
-    === "Markdown"
-        ```
-        - https://github.com/facelessuser/pymdown-extensions/issues/1
-        - https://github.com/facelessuser/pymdown-extensions/pull/13
-        - https://github.com/facelessuser/pymdown-extensions/commit/3f6b07a8eeaa9d606115758d90f55fec565d4e2a
-        - https://github.com/facelessuser/pymdown-extensions/compare/e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac
-        - https://github.com/facelessuser/Rummage/commit/181c06d1f11fa29961b334e90606ed1f1ec7a7cc
-        ```
+extension_configs:
+  pymdownx.magiclink:
+    repo_url_shortener: true
+    repo_url_shorthand: true
+    social_url_shorthand: true
+    social_url_shortener: true
+    user: facelessuser
+    repo: pymdown-extensions
+---
+-   <https://github.com/facelessuser/pymdown-extensions/issues/1>{.magiclink-ignore}
+-   <https://github.com/facelessuser/pymdown-extensions/pull/13>{.magiclink-ignore}
+-   <https://github.com/facelessuser/pymdown-extensions/commit/3f6b07a8eeaa9d606115758d90f55fec565d4e2a>{.magiclink-ignore}
+-   <https://github.com/facelessuser/pymdown-extensions/compare/e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac>{.magiclink-ignore}
+-   <https://github.com/facelessuser/Rummage/commit/181c06d1f11fa29961b334e90606ed1f1ec7a7cc>{.magiclink-ignore}
+```
+///
 
 MagicLink will shorten user name and repository name links, but every site has some links that will conflict, or better
 stated, will have links that follow the pattern of user name and repository name links, but are not actually either.
@@ -452,8 +441,43 @@ For example, `https://github.com/support` is not a user name, nor are any links 
 default, MagicLink has provided a list of exclusions for each provider to avoid treating such links as a user name or
 repository name. You can override them and add more via the option [`shortener_user_exclude`](#user-excludes).
 
-!!! new "New 7.0"
-    MagicLink added user name and repository name link shortening along.
+/// new | New 7.0
+MagicLink added user name and repository name link shortening along.
+///
+
+## Custom Repository Hosts
+
+It is possible that someone may be running their own private GitHub, GitLab, or Bitbucket repository. MagicLink allows
+for the creating variants of either of these repository providers with a custom host. MagicLink provides no additional
+control over specifics, so if this is sufficient for your needs, then it give it a try!
+
+To specify a custom provider, you simply need to specify them via the `custom` option.
+
+1. Simply specify the name to identify the provider (must only contain alphanumeric characters). Provider name is used
+   when manually specifying a provider (`@provider:user`) and will be used to generate custom CSS classes
+   `magiclink-provider`.
+2. Specify the `type`. Is this a private `github`, `gitlab`, or `bitbucket` provider.
+3. Specify the `label` for tooltips.
+4. Specify the `host` for your private repository.
+
+```js
+'custom': {
+    'test': {
+        'host': 'http://test.com',
+        'label': 'Test',
+        'type': 'github'
+    }
+}
+```
+
+Host URLs assume the `www` subdomain, and will generate the URL pattern to capture explicit or implicit `www` in host
+URLs, whether you specify it in the host URL or not. If your repository does not use `www` subdomain, then set the
+option `www` to `#!py False`. Most people will never need to touch this.
+
+Lastly, `shortener_user_exclude` will assume your custom provider requires the same exclude list of the specified `type`
+and will copy them for your custom repository. If this is not sufficient, you can add an entry to
+`shortener_user_exclude` for your custom repository provider using your specified `name`. If you manually set excludes
+in this manner, no excludes from the same `type` will be copied over.
 
 ## CSS
 
@@ -472,25 +496,26 @@ Compares             | `magiclink-compare`
 GitHub               | `magiclink-github`
 Bitbucket            | `magiclink-bitbucket`
 GitLab               | `magiclink-gitlab`
-Twitter              | `magiclink-twitter`
+X                    | `magiclink-x`
 
-!!! tip "Styling Links"
-    With a little bit of CSS^[†](#_fn_1)^, you can also add icons in front: 7d1b1902ea7fe00043a249564ed5032f08dd7152,
-    e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac, etc.
+/// tip | Styling Links
+With a little bit of CSS^[†](#_fn_1)^, you can also add icons in front: 7d1b1902ea7fe00043a249564ed5032f08dd7152,
+e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2...90b6fb8711e75732f987982cc024e9bb0111beac, etc.
 
-    You can also use the [`normalize_issue_symbols`](#options) option to make issue type links all render with `#` and
-    then use CSS^[†](#_fn_1)^ to add fancy icons to distinguish them: #1, !13, and ?1173.
+You can also use the [`normalize_issue_symbols`](#options) option to make issue type links all render with `#` and
+then use CSS^[†](#_fn_1)^ to add fancy icons to distinguish them: #1, !13, and ?1173.
 
-    ^†^{#\_fn_1} _CSS is not included and the examples are just to illustrate what is possible, and to explain why our
-    documents will often have links with special icons._
+^†^{#\_fn_1} _CSS is not included and the examples are just to illustrate what is possible, and to explain why our
+documents will often have links with special icons._
+///
 
 ## Options
 
 Option                          | Type   | Default                     | Description
 ------------------------------- | ------ | --------------------------- | -----------
 `hide_protocol`                 | bool   | `#!py3 False`               | If `True`, links are displayed without the initial `ftp://`, `http://`, `https://`, or `ftps://`.
-`repo_url_shortener`            | bool   | `#!py3 False`               | If `True`, GitHub, Bitbucket, and GitLab commit, pull, and issue links are are rendered in a shorthand syntax.
-`social_url_shortener`          | bool   | `#!py3 False`               | if `True`, Twitter user links are rendered in a shorthand syntax.
+`repo_url_shortener`            | bool   | `#!py3 False`               | If `True`, GitHub, Bitbucket, and GitLab commit, pull, and issue links are rendered in a shorthand syntax.
+`social_url_shortener`          | bool   | `#!py3 False`               | if `True`, X user links are rendered in a shorthand syntax.
 `shortener_user_exclude`        | dict   | [See below](#user-excludes) | Specifies a list of user names to avoid when attempting to shorten links. See [User Excludes](#user-excludes) for more info.
 `repo_url_shorthand`            | bool   | `#!py3 False`               | If `True`, you can directly use a shorthand syntax to represent commit, pull, issue, and mention links for repository providers and they will be auto-linked.
 `social_url_shorthand`          | bool   | `#!py3 False`               | If `True`, you can directly use a shorthand syntax to represent mention links for social media providers and they will be auto-linked.
@@ -509,7 +534,7 @@ Defaults for `shortener_user_exclude`:
     "bitbucket": ['dashboard', 'account', 'plans', 'support', 'repo'],
     "github": ['marketeplace', 'notifications', 'issues', 'pull', 'sponsors', 'settings', 'support'],
     "gitlab": ['dashboard', '-', 'explore', 'help', 'projects'],
-    "twitter": ['i', 'messages', 'bookmarks', 'home']
+    "x": ['i', 'messages', 'bookmarks', 'home']
 }
 ```
 

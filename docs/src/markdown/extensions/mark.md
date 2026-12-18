@@ -6,23 +6,21 @@
 
 Mark adds the ability to insert `#!html <mark></mark>` tags.  The syntax requires the text to be surrounded by double
 equal signs. It can optionally be configured to use smart logic. Syntax behavior for smart and non-smart variants of
-**mark** models that of [BetterEm](betterem.md#differences).
+**mark** models that of [BetterEm](betterem.md#rules).
 
 To Mark some text, simply surround the text with double `=`.
 
-!!! example "Mark Example"
+```text title="Marking"
+==mark me==
 
-    === "Output"
-        ==mark me==
+==smart==mark==
+```
 
-        ==smart==mark==
+/// html | div.result
+==mark me==
 
-    === "Markdown"
-        ```
-        ==mark me==
-
-        ==smart==mark==
-        ```
+==smart==mark==
+///
 
 The Mark extension can be included in Python Markdown by using the following:
 

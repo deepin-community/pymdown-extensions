@@ -1,3 +1,40 @@
+pymdown-extensions (10.13-1+deb13u1) trixie; urgency=medium
+
+  * Non-maintainer upload.
+  * CVE-2025-68142: ReDOS in Figure Capture extension (Closes: #1123672)
+
+ -- Adrian Bunk <bunk@debian.org>  Mon, 22 Jun 2026 16:39:55 +0300
+
+pymdown-extensions (10.13-1) unstable; urgency=medium
+
+  * Fix syntax error in Maintainer: field that confuses UDD & the Tracker
+  * New upstream version 10.13
+
+ -- Alexandre Detiste <tchet@debian.org>  Mon, 23 Dec 2024 19:34:45 +0100
+
+pymdown-extensions (10.11.2-1) unstable; urgency=medium
+
+  * New upstream version 10.11.2 (Closes: #1081873)
+
+ -- Alexandre Detiste <tchet@debian.org>  Wed, 16 Oct 2024 14:17:25 +0200
+
+pymdown-extensions (10.9-1) unstable; urgency=medium
+
+  * Team upload.
+  * New upstream release. (Closes: #1065150, #1051777)
+  * debian/tests/unittests: Fix lintian declare-python-versions-for-test.
+
+ -- Boyuan Yang <byang@debian.org>  Mon, 05 Aug 2024 15:39:14 -0400
+
+pymdown-extensions (10.8.1-1) unstable; urgency=medium
+
+  * Team upload.
+  * New upstream release.
+  * debian/control: Bump Standards-Version to 4.7.0.
+  * debian/patches/: Drop patches, merged upstream.
+
+ -- Boyuan Yang <byang@debian.org>  Tue, 30 Apr 2024 14:33:34 -0400
+
 pymdown-extensions (9.5-5) unstable; urgency=medium
 
   * Team upload.

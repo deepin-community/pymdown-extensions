@@ -9,13 +9,14 @@ import warnings
 def custom_format(source, language, class_name, options, md, **kwargs):
     """Custom format."""
 
-    return '<div lang="%s" class_name="class-%s", option="%s">%s</div>' % (language, class_name, options['opt'], source)
+    return '<div lang="{}" class_name="class-{}", option="{}">{}</div>'.format(language, class_name,
+        options['opt'], source)
 
 
 def default_format(source, language, class_name, options, md, **kwargs):
     """Default format."""
 
-    return '<custom lang="%s" class_name="class-%s">%s</custom>' % (language, class_name, source)
+    return '<custom lang="{}" class_name="class-{}">{}</custom>'.format(language, class_name, source)
 
 
 def custom_exploder(source, language, class_name, options, md, **kwargs):
@@ -107,6 +108,42 @@ class TestHighlightTitle(util.MdCase):
             <div class="highlight"><table class="highlighttable"><tr><th colspan="2" class="filename"><span class="filename">My title</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span> <span class="nn">test</span>
             </code></pre></div></td></tr></table></div>
             ''',  # noqa: E501
+            True
+        )
+
+
+class TestHighlightStrip(util.MdCase):
+    """Test Highlight's stripping of new lines."""
+
+    extension = ['pymdownx.highlight', 'pymdownx.superfences']
+    extension_configs = {'pymdownx.highlight': {'stripnl': False}}
+
+    def test_no_stripnl(self):
+        """Test no stripping of leading and trailing new lines."""
+
+        self.check_markdown(
+            r'''
+            ```py
+
+            import foo
+
+
+            import bar
+
+
+
+            ```
+            ''',
+            r'''
+            <div class="highlight"><pre><span></span><code>
+            <span class="kn">import</span> <span class="nn">foo</span>
+
+
+            <span class="kn">import</span> <span class="nn">bar</span>
+
+
+            </code></pre></div>
+            ''',
             True
         )
 
@@ -352,6 +389,22 @@ class TestHighlightAnchorLinenumInline(util.MdCase):
             True
         )
 
+    def test_linespans_id(self):
+        """Test wrapping a line in line spans with an ID."""
+
+        self.check_markdown(
+            r'''
+            ```{.python #id linenums="2"}
+            import test
+            ```
+            ''',
+            r'''
+            <div id="id" class="highlight"><pre><span></span><code><a id="__codelineno-id-2" name="__codelineno-id-2"></a><a href="#__codelineno-id-2"><span class="linenos">2</span></a><span class="kn">import</span> <span class="nn">test</span>
+            </code></pre></div>
+            ''',  # noqa: E501
+            True
+        )
+
 
 class TestHighlightAnchorLinenumsPymdownxInline(util.MdCase):
     """Test highlight line wraps."""
@@ -375,6 +428,22 @@ class TestHighlightAnchorLinenumsPymdownxInline(util.MdCase):
             ''',
             r'''
             <div class="highlight"><pre><span></span><code><a id="__codelineno-0-2" name="__codelineno-0-2"></a><a href="#__codelineno-0-2"><span class="linenos" data-linenos="2 "></span></a><span class="kn">import</span> <span class="nn">test</span>
+            </code></pre></div>
+            ''',  # noqa: E501
+            True
+        )
+
+    def test_linespans_id(self):
+        """Test wrapping a line in line spans."""
+
+        self.check_markdown(
+            r'''
+            ```{.python #id linenums="2"}
+            import test
+            ```
+            ''',
+            r'''
+            <div id="id" class="highlight"><pre><span></span><code><a id="__codelineno-id-2" name="__codelineno-id-2"></a><a href="#__codelineno-id-2"><span class="linenos" data-linenos="2 "></span></a><span class="kn">import</span> <span class="nn">test</span>
             </code></pre></div>
             ''',  # noqa: E501
             True
@@ -540,6 +609,40 @@ class TestHighlightLines(util.MdCase):
             True
         )
 
+    def test_nonword_boundary_language(self):
+        """Test language with non-word boundary."""
+
+        self.check_markdown(
+            """
+            ```c++ hl_lines="1"
+            #include <iostream>
+            ```
+            """,
+            """
+            <div class="highlight"><pre><span></span><code><span class="hll"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+            </span></code></pre></div>
+            """,  # noqa: E501
+            True
+        )
+
+    def test_omitted_language(self):
+        """Test when language is omitted."""
+
+        self.check_markdown(
+            """
+            ```hl_lines="1"
+            some
+            code
+            ```
+            """,
+            """
+            <div class="highlight"><pre><span></span><code><span class="hll">some
+            </span>code
+            </code></pre></div>
+            """,
+            True
+        )
+
 
 class TestSuperFencesClassesIds(util.MdCase):
     """Test classes and ids without attribute lists."""
@@ -595,12 +698,55 @@ class TestSuperFencesClassesIds(util.MdCase):
             True
         )
 
+    def test_attrs_alternate_form(self):
+        """Test attributes with new alternate form."""
+
+        self.check_markdown(
+            r'''
+            ```python {.test .class #class}
+            import test
+            ```
+            ''',
+            r'''
+            <div id="class" class="test class highlight"><pre><span></span><code><span class="kn">import</span> <span class="nn">test</span>
+            </code></pre></div>
+            ''',  # noqa: E501
+            True
+        )
+
+    def test_issue_2479(self):
+        """Test issue #2479."""
+
+        self.check_markdown(
+            """```test_test_test_test_test_test_test_test``` test test.""",
+            """
+            <p><code>test_test_test_test_test_test_test_test</code> test test.</p>
+            """,
+            True
+        )
+
 
 class TestSuperFencesClassesIdsAttrList(util.MdCase):
     """Test fence ids and classes with attribute lists."""
 
     extension = ['pymdownx.superfences', 'markdown.extensions.attr_list']
     extension_configs = {}
+
+    def test_attribute_lists_with_braces(self):
+        """Test attribute lists with braces."""
+
+        self.check_markdown(
+            R'''
+            ``` { .c data-copy="int main() { return 0; }" }
+            Try copying me for some C code
+            ```
+            ''',
+            R'''
+            <div class="highlight" data-copy="int main() { return 0; }"><pre><span></span><code><span class="n">Try</span><span class="w"> </span><span class="n">copying</span><span class="w"> </span><span class="n">me</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="n">C</span><span class="w"> </span><span class="n">code</span>
+            </code></pre></div>
+            ''',  # noqa: E501
+            True
+        )
 
     def test_classes(self):
         """Test extra classes."""
@@ -682,6 +828,22 @@ class TestSuperFencesClassesIdsAttrList(util.MdCase):
             True
         )
 
+    def test_attrs_alternate_form(self):
+        """Test attributes with new alternate form."""
+
+        self.check_markdown(
+            r'''
+            ```python {.test .class #id data-attr="test" linenums="1"}
+            import test
+            ```
+            ''',
+            r'''
+            <div id="id" class="test class highlight" data-attr="test"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="kn">import</span> <span class="nn">test</span>
+            </code></pre></div></td></tr></table></div>
+            ''',  # noqa: E501
+            True
+        )
+
 
 class TestSuperFencesClassesIdsAttrListNoPygments(util.MdCase):
     """Test fence ids and classes with attribute lists and with no Pygments."""
@@ -704,7 +866,7 @@ class TestSuperFencesClassesIdsAttrListNoPygments(util.MdCase):
             ''',
             r'''
             <pre class="highlight"><code class="language-python more">import test</code></pre>
-            ''',  # noqa: E501
+            ''',
             True
         )
 
@@ -761,7 +923,7 @@ class TestSuperFencesClassesIdsAttrListNoPygmentsOnPre(util.MdCase):
             ''',
             r'''
             <pre class="language-python highlight more"><code>import test</code></pre>
-            ''',  # noqa: E501
+            ''',
             True
         )
 
@@ -844,7 +1006,7 @@ class TestSuperFencesBad(util.MdCase):
 class TestSuperFencesCustom(util.MdCase):
     """Test custom validator and format."""
 
-    extension = ['pymdownx.superfences']
+    extension = ['pymdownx.superfences', 'attr_list']
     extension_configs = {
         'pymdownx.superfences': {
             'custom_fences': [
@@ -932,6 +1094,21 @@ class TestSuperFencesCustom(util.MdCase):
         self.check_markdown(
             r'''
             ```test opt="A"
+            test
+            ```
+            ''',
+            r'''
+            <div lang="test" class_name="class-test", option="A">test</div>
+            ''',
+            True
+        )
+
+    def test_custom_options_attr_list(self):
+        """Test option with correct value."""
+
+        self.check_markdown(
+            r'''
+            ```test {opt="A"}
             test
             ```
             ''',

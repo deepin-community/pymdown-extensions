@@ -59,28 +59,51 @@ existing name.
 are adding, `lang` which is the language the new name maps to, and `options` which is a dictionary of the options you
 wish to apply.
 
-!!! example "Highlight Example"
+/// example | Highlight Example
+To create the above mentioned `php-inline`, this example illustrates the configuration, and Markdown syntax you
+would use.
 
-    To create the above mentioned `php-inline`, this example illustrates the configuration, and Markdown syntax you
-    would use.
+//// tab | Output
+`#!php-inline $a = array("foo" => 0, "bar" => 1);`
+////
 
-    === "Output"
-        `#!php-inline $a = array("foo" => 0, "bar" => 1);`
+//// tab | Markdown
+````
+`#!php-inline $a = array("foo" => 0, "bar" => 1);`
+````
+////
 
-    === "Markdown"
-        ````
-        `#!php-inline $a = array("foo" => 0, "bar" => 1);`
-        ````
+//// tab | Config
+```py
+extend_pygments_lang = [
+    {"name": "php-inline", "lang": "php", "options": {"startinline": True}}
+]
+```
+////
+///
 
-    === "Config"
-        ```py
-        extend_pygments_lang = [
-            {"name": "php-inline", "lang": "php", "options": {"startinline": True}}
-        ]
-        ```
+/// new | New 9.2
+`pygments_lang_class` added in 9.2.
+///
 
-!!! new "New 9.2"
-    `pygments_lang_class` added in 9.2.
+## Preserve Leading/Trailing Newlines
+
+/// new | New 10.1
+///
+
+It is not uncommon for Markdown parsers to preserve both leading and trailing newlines in things like fenced code. This
+doesn't usually happen for indented code blocks.
+
+To be clear the [SuperFences](./superfences.md) extension does not strip leading and trailing new lines, this is the
+default behavior of the Pygments syntax highlighter, not the SuperFences extension's parsing logic. When Pygments is
+disabled, both leading and trailing newlines are preserved.
+
+While it is rare for people to actually need leading and trailing newlines, if such behavior was desired, it can be
+retained by disabling the [`stripnl`](#options) option in Highlight which will ensure that all Pygments lexers have this
+option disabled.
+
+Inline code blocks, such as those provided by [InlineHilite](./inlinehilite.md), will be unaffected. Indented code
+blocks will also not be affected as leading and trailing newlines are never retained in indented code blocks.
 
 ## Line Number Styles
 
@@ -103,38 +126,47 @@ Line number styles are set with the option `linenums_style` as described in [Opt
 
 ## Options
 
-All options below control the Pygments' output. The two exceptions are `use_pygments` which disables Pygments,
+All options below control the Pygments' output. The three exceptions are `use_pygments` which disables Pygments,
 `css_class` which sets the name of the class assigned to the generated code blocks, and `code_attr_on_pre` which only
 apply when Pygments is disabled. Many of these options are demonstrated in the [SuperFences](./superfences.md) documentation.
 
-Option                    | Type   | Default               | Description
-------------------------- | ------ | ----------------------| -----------
-`css_class`               | string | `#!py3 'highlight`    | Default class to apply to the wrapper element on code blocks. Other extensions can override this.
-`guess_lang`              | bool   | `#!py3 False`         | Guess what syntax language should be used if no language is specified. 
-`pygments_style`          | string | `#!py3 'default'`     | Set the Pygments' style to use.  This really only has an effect when used with `noclasses`.
-`noclasses`               | bool   | `#!py3 False`         | This will cause the styles to directly be written to the tag's style attribute instead of requiring a stylesheet.
-`use_pygments`            | bool   | `#!py3 True`          | Controls whether Pygments (if available) is used to style the code, or if the code will just be escaped and prepped for a JavaScript syntax highlighter.
-`linenums`                | bool   | `#!py3 None`          | Enable line numbers globally for *block* code.  This will be ignored for *inline* code. If set to `#!py3 False` line numbers will be disabled globally and can not be turned on, not even per code block.
-`linenums_special`        | int    | `#!py3 1`             | Globally sets the specified nth lines' gutter with the class "special".  This can be overridden in [SuperFences](./superfences.md) per fence if desired.
-`linenums_style`          | string | `#!py3 'table'`       | Controls the output style when `linenums` are enabled. Supported styles are Pygments default `table` and `inline`, but also supported is the pymdown-extensions `pymdownx-inline` which provides a special inline mode, see [Line Number Styles](#line-number-styles) for more info.
-`linenums_class`          | string | `#!py3 'linenums'`    | Controls the name of the line number class when Pygments is not used.
-`extend_pygments_lang`    | list   | `#!py3 []`            | A list of extended languages to add.  See [Extended Pygments Lexer Options](#extended-pygments-lexer-options) for more info.
-`language_prefix`         | string | `#!py3 'language-'`   | Controls the prefix applied to the language class when Pygments is not used. By default, uses the HTML5 prefix of `language-`.
-`code_attr_on_pre`        | bool   | `#!py3 False`         | By default, the language class and all attributes added via the [`attr_list`][attr-list] extension are attached to the `#!html <code>` element. This forces them to be attached to the `#!html <pre>` element.
-`auto_title`              | bool   | `#!py3 False`         | When using Pygments, for all code blocks generate a title header with the name of the lexer being used. The lexer name is pulled directly from Pygments and title cased appropriately.
-`auto_title_map`          | dict   | `#!py3 {}`            | A dictionary used to override certain titles returned by `auto_title`. Simply specify the title to override as the key and the desired title as the value.
-`line_spans`              | string | `#!py3 ''`            | Controls the Pygments option of a similar name. If set to a nonempty string, e.g. `foo`, the formatter will wrap each output line in a `#!html <span>` tag with an id of `foo-<code_block_number>-<line_number>`.
-`anchor_linenums`         | bool   | `#!py3 False`         | Enables the Pygments option of a similar name. If set to `#!py True`, will wrap line numbers in `#!html <a>` tags. Used in combination with `linenums` and `line_anchors`. If `line_anchors` is not configured, `__codelineno` will be assumed as the ID prefix.
-`line_anchors`            | bool   | `#!py3 False`         | Controls the Pygments option of a similar name. If set to a nonempty string, e.g. `foo`, the formatter will insert an anchor tag with an id (and name) of `foo-<code_block_number>-<line_number>`.
-`pygments_lang_class`     | bool   | `#!py3 False`         | If set to True, the language name used will be included as a class attached to the element with the associated `language_prefix`.
+Option                    | Type           | Default               | Description
+------------------------- | -------------- | ----------------------| -----------
+`css_class`               | string         | `#!py3 'highlight'`   | Default class to apply to the wrapper element on code blocks. Other extensions can override this.
+`guess_lang`              | bool \| string | `#!py3 False`         | Guess what syntax language should be used if no language is specified. `#!py3 True` for always, `#!py3 False` for never, `#!py3 'block'` for block code only, and `#!py3 'inline'` for inline code only.
+`default_lang`            | string         | `#!py3 ''`            | The assumed highlight language of a code block when no language is set. If something other than plain text is desired for indented blocks or for fenced code blocks (via [SuperFences](./superfences.md)) that have no configured language, this can be set to a language other than plain text. InlineHilite requires you to specifically set its own option (`style_plain_text`) to control this for inline code blocks.
+`pygments_style`          | string         | `#!py3 'default'`     | Set the Pygments' style to use.  This really only has an effect when used with `noclasses`.
+`noclasses`               | bool           | `#!py3 False`         | This will cause the styles to directly be written to the tag's style attribute instead of requiring a stylesheet.
+`use_pygments`            | bool           | `#!py3 True`          | Controls whether Pygments (if available) is used to style the code, or if the code will just be escaped and prepped for a JavaScript syntax highlighter.
+`linenums`                | bool           | `#!py3 None`          | Enable line numbers globally for *block* code.  This will be ignored for *inline* code. If set to `#!py3 False` line numbers will be disabled globally and can not be turned on, not even per code block.
+`linenums_special`        | int            | `#!py3 1`             | Globally sets the specified nth lines' gutter with the class "special".  This can be overridden in [SuperFences](./superfences.md) per fence if desired.
+`linenums_style`          | string         | `#!py3 'table'`       | Controls the output style when `linenums` are enabled. Supported styles are Pygments default `table` and `inline`, but also supported is the pymdown-extensions `pymdownx-inline` which provides a special inline mode, see [Line Number Styles](#line-number-styles) for more info.
+`linenums_class`          | string         | `#!py3 'linenums'`    | Controls the name of the line number class when Pygments is not used.
+`extend_pygments_lang`    | list           | `#!py3 []`            | A list of extended languages to add.  See [Extended Pygments Lexer Options](#extended-pygments-lexer-options) for more info.
+`language_prefix`         | string         | `#!py3 'language-'`   | Controls the prefix applied to the language class when Pygments is not used. By default, uses the HTML5 prefix of `language-`.
+`code_attr_on_pre`        | bool           | `#!py3 False`         | By default, the language class and all attributes added via the [`attr_list`][attr-list] extension are attached to the `#!html <code>` element. This forces them to be attached to the `#!html <pre>` element.
+`auto_title`              | bool           | `#!py3 False`         | When using Pygments, for all code blocks generate a title header with the name of the lexer being used. The lexer name is pulled directly from Pygments and title cased appropriately.
+`auto_title_map`          | dict           | `#!py3 {}`            | A dictionary used to override certain titles returned by `auto_title`. Simply specify the title to override as the key and the desired title as the value.
+`line_spans`              | string         | `#!py3 ''`            | Controls the Pygments option of a similar name. If set to a nonempty string, e.g. `foo`, the formatter will wrap each output line in a `#!html <span>` tag with an id of `foo-<code_block_number>-<line_number>`.
+`anchor_linenums`         | bool           | `#!py3 False`         | Enables the Pygments option of a similar name. If set to `#!py True`, will wrap line numbers in `#!html <a>` tags. Used in combination with `linenums` and `line_anchors`. If `line_anchors` is not configured, `__codelineno` will be assumed as the ID prefix.
+`line_anchors`            | bool           | `#!py3 False`         | Controls the Pygments option of a similar name. If set to a nonempty string, e.g. `foo`, the formatter will insert an anchor tag with an id (and name) of `foo-<code_block_number>-<line_number>`.
+`pygments_lang_class`     | bool           | `#!py3 False`         | If set to True, the language name used will be included as a class attached to the element with the associated `language_prefix`.
+`stripnl`                 | bool           | `#!py3 True`          | Strips leading and trailing newlines from code blocks. This is Pygments default behavior. Setting this to `#!py False` disables this and will retain leading and trailing newlines. This has no affect on inline code.
 
-!!! new "New 7.1"
-    `linenums_class` was added in `7.1`.
+/// new | New 7.1
+`linenums_class` was added in `7.1`.
+///
 
-!!! new "New 7.2"
-    `linenums` now accepts `#!py3 None` as the default for allow line numbers to be enabled per code block.
-    `#!py3 False` now disables line numbers globally preventing line numbers even if specified per code block. `True`
-    still enables globally.
+/// new | New 7.2
+`linenums` now accepts `#!py3 None` as the default for allow line numbers to be enabled per code block.
+`#!py3 False` now disables line numbers globally preventing line numbers even if specified per code block. `True`
+still enables globally.
+///
 
-!!! new "New 9.0"
-    `auto_tile`, `auto_title_map`, `line_spans`, `anchor_linenums`, and `line_anchors` were all added in `9.0`.
+/// new | New 9.0
+`auto_title`, `auto_title_map`, `line_spans`, `anchor_linenums`, and `line_anchors` were all added in `9.0`.
+///
+
+/// new | New 10.7
+`default_lang` added in 10.7.
+///

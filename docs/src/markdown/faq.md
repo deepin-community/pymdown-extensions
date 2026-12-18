@@ -24,7 +24,17 @@ markdown_extensions:
       permalink: "\ue157"
 ```
 
-To specify a particular emoji generator in the Emoji extension, which just requires a simple function reference:
+If no parameters are needed, `#!yaml !!python/object/apply:` still require `{}` at the end.
+
+```yaml
+markdown_extensions:
+  - markdown.extensions.toc:
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {}
+      permalink: "\ue157"
+```
+
+To specify a particular emoji generator in the Emoji extension, this requires just a simple function reference using
+`#!yaml !!python/name:`. These take no parameters and do not require `{}` at the end.
 
 ```yaml
 markdown_extensions:
@@ -43,9 +53,10 @@ and `repo` in MagicLink's options below. This gives relative context for shortha
 properly be generated.  In the example below, we will use `facelessuser` and `pymdown-extensions` as the user and
 repository respectively. See [MagicLink](./extensions/magiclink.md) for more details.
 
-!!! tip
-    If you are attempting to configure these options in a YAML based configuration (like in [MkDocs][mkdocs]), please
-    see the related [FAQ question](#function-references-in-yaml) to see how to specify function references in YAML.
+/// tip
+If you are attempting to configure these options in a YAML based configuration (like in [MkDocs][mkdocs]), please
+see the related [FAQ question](#function-references-in-yaml) to see how to specify function references in YAML.
+///
 
 ```py3
 from pymdownx import emoji
@@ -82,8 +93,8 @@ extension_configs = {
                 "height": "20px",
                 "width": "20px"
             },
-            "image_path": "https://assets-cdn.github.com/images/icons/emoji/unicode/",
-            "non_standard_image_path": "https://assets-cdn.github.com/images/icons/emoji/"
+            "image_path": "https://github.githubassets.com/images/icons/emoji/unicode/",
+            "non_standard_image_path": "https://github.githubassets.com/images/icons/emoji/"
         }
     }
 }

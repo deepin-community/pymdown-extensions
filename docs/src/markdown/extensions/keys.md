@@ -7,15 +7,13 @@
 Keys is an extension to make entering and styling keyboard key presses easier. Syntactically, Keys is built around the
 `+` symbol.  A key or combination of key presses is surrounded by `++` with each key press separated with a single `+`.
 
-!!! example "Keys Example"
+```text title="Keys"
+++ctrl+alt+delete++
+```
 
-    === "Output"
-        ++ctrl+alt+delete++.
-
-    === "Markdown"
-        ```
-        ++ctrl+alt+delete++
-        ```
+/// html | div.result
+++ctrl+alt+delete++.
+///
 
 The Keys extension can be included in Python Markdown by using the following:
 
@@ -24,19 +22,20 @@ import markdown
 md = markdown.Markdown(extensions=['pymdownx.keys'])
 ```
 
-!!! tip "Special Characters Before/After Key"
-    You might have noticed that in this page many keys show special Unicode symbols before (and sometimes after) a key's
-    text. The Keys extension only provides ASCII labels out of the box. Any special Unicode characters that are seen in
-    this document are provided by using additional CSS.
+/// tip | Special Characters Before/After Key
+You might have noticed that in this page many keys show special Unicode symbols before (and sometimes after) a key's
+text. The Keys extension only provides ASCII labels out of the box. Any special Unicode characters that are seen in
+this document are provided by using additional CSS.
 
-    If desired, you can provide your own symbols by doing one of the following:
+If desired, you can provide your own symbols by doing one of the following:
 
-    1. You can use CSS styling.  The elements are created with classes that are derived from the main key code name (not
-      the aliases) so that you can target them to provide special styling. Check out [Formatting](#formatting) for more
-      info.
+1.  You can use CSS styling.  The elements are created with classes that are derived from the main key code name (not
+    the aliases) so that you can target them to provide special styling. Check out [Formatting](#formatting) for more
+    info.
 
-    2. You can also override the label that is output for the key by provided your own text via the `key_map`
-      parameter. This would require no additional CSS. More info is provided [here](#extendingmodifying-key-map-index).
+2.  You can also override the label that is output for the key by provided your own text via the `key_map`
+    parameter. This would require no additional CSS. More info is provided [here](#extendingmodifying-key-map-index).
+///
 
 ## Formatting
 
@@ -72,19 +71,17 @@ If you would like to generate a key which isn't in the key index, you can extend
 way to quickly enter a one time, arbitrary  key, you can just insert it directly, instead of specifying the key's name,
 by quoting the content displayed instead of a key name. You can also enter HTML entities if desired.
 
-!!! example "Quoted Example"
+```text title="Quoted Keys"
+++ctrl+alt+"My Special Key"++
 
-    === "Output"
-        ++ctrl+alt+"My Special Key"++
+++cmd+alt+"&Uuml;"++
+```
 
-        ++cmd+alt+"&Uuml;"++
+/// html | div.result
+++ctrl+alt+"My Special Key"++
 
-    === "Markdown"
-        ```
-        ++ctrl+alt+"My Special Key"++
-
-        ++cmd+alt+"&Uuml;"++
-        ```
+++cmd+alt+"&Uuml;"++
+///
 
 ## Strict `KBD` Output
 
@@ -114,8 +111,8 @@ maps some aliases to entries in the key-map index.
 
 If you want to add additional keys, or override text of existing keys, you can feed in your keys via the `key_map`
 option. The `key_map` parameter takes a simple dictionary with *key names* that are represented by lowercase
-alphanumeric characters and hyphens (`-`). The values of the dictionary represent the the text that is displayed for the
-key in the HTML output.
+alphanumeric characters and hyphens (`-`). The values of the dictionary represent the text that is displayed for the key
+in the HTML output.
 
 So if you wanted to add a custom key, you could do this: `#!py3 {"custom": "Custom Key"}`.  If you wanted to override
 the output of the `option` key and change it from `Option` to `Opt`, you could do this: `#!py3 {"option": "Opt"}`.

@@ -58,7 +58,8 @@ class DetailsProcessor(BlockProcessor):
         return '\n'.join(newtext), '\n'.join(lines[len(newtext):])
 
     def parse_content(self, parent, block):
-        """Get sibling details.
+        """
+        Get sibling details.
 
         Retrieve the appropriate sibling element. This can get tricky when
         dealing with lists.
@@ -85,16 +86,16 @@ class DetailsProcessor(BlockProcessor):
             # to be under it, then the content's is sibling is in the list.
             last_child = self.lastChild(sibling)
             indent = 0
-            while last_child:
+            while last_child is not None:
                 if (
-                    sibling and block.startswith(' ' * self.tab_length * 2) and
-                    last_child and last_child.tag in ('ul', 'ol', 'dl')
+                    sibling is not None and block.startswith(' ' * self.tab_length * 2) and
+                    last_child is not None and last_child.tag in ('ul', 'ol', 'dl')
                 ):
 
                     # The expectation is that we'll find an `<li>`.
                     # We should get it's last child as well.
                     sibling = self.lastChild(last_child)
-                    last_child = self.lastChild(sibling) if sibling else None
+                    last_child = self.lastChild(sibling) if sibling is not None else None
 
                     # Context has been lost at this point, so we must adjust the
                     # text's indentation level so it will be evaluated correctly

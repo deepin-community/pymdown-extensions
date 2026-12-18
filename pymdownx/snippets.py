@@ -25,15 +25,17 @@ DEALINGS IN THE SOFTWARE.
 from markdown import Extension
 from markdown.preprocessors import Preprocessor
 import functools
-import urllib.request as request
+import urllib
 import re
 import codecs
 import os
 from . import util
+import textwrap
 
 MI = 1024 * 1024  # mebibyte (MiB)
 DEFAULT_URL_SIZE = MI * 32
 DEFAULT_URL_TIMEOUT = 10.0  # in seconds
+DEFAULT_URL_REQUEST_HEADERS = {}
 
 
 class SnippetMissingError(Exception):
@@ -46,10 +48,11 @@ class SnippetPreprocessor(Preprocessor):
     RE_ALL_SNIPPETS = re.compile(
         r'''(?x)
         ^(?P<space>[ \t]*)
+        (?P<escape>;*)
         (?P<all>
-            (?P<inline_marker>-{2,}8<-{2,}[ \t]+)
+            (?P<inline_marker>-{1,}8<-{1,}[ \t]+)
             (?P<snippet>(?:"(?:\\"|[^"\n\r])+?"|'(?:\\'|[^'\n\r])+?'))(?![ \t]) |
-            (?P<block_marker>-{2,}8<-{2,})(?![ \t])
+            (?P<block_marker>-{1,}8<-{1,})(?![ \t])
         )\r?$
         '''
     )
@@ -61,21 +64,98 @@ class SnippetPreprocessor(Preprocessor):
         '''
     )
 
+    RE_SNIPPET_SECTION = re.compile(
+        r'''(?xi)
+        ^(?P<pre>.*?)
+        (?P<escape>;*)
+        (?P<inline_marker>-{1,}8<-{1,}[ \t]+)
+        (?P<section>\[[ \t]*(?P<type>start|end)[ \t]*:[ \t]*(?P<name>[a-z][-_0-9a-z]*)[ \t]*\])
+        (?P<post>.*?)$
+        '''
+    )
+
+    RE_SNIPPET_FILE = re.compile(
+        r'(?i)(.*?)(?:((?::-?[0-9]*){1,2}(?:(?:,(?=[-0-9:])-?[0-9]*)(?::-?[0-9]*)?)*)|(:[a-z][-_0-9a-z]*))?$'
+    )
+
     def __init__(self, config, md):
         """Initialize."""
 
         base = config.get('base_path')
-        if isinstance(base, str):
+        if isinstance(base, (str, os.PathLike)):
             base = [base]
-        self.base_path = base
+        self.base_path = [os.path.abspath(b) for b in base]
+        self.restrict_base_path = config['restrict_base_path']
         self.encoding = config.get('encoding')
         self.check_paths = config.get('check_paths')
         self.auto_append = config.get('auto_append')
         self.url_download = config['url_download']
         self.url_max_size = config['url_max_size']
         self.url_timeout = config['url_timeout']
+        self.url_request_headers = config['url_request_headers']
+        self.dedent_subsections = config['dedent_subsections']
         self.tab_length = md.tab_length
-        super(SnippetPreprocessor, self).__init__()
+        super().__init__()
+
+        self.download.cache_clear()
+
+    def extract_section(self, section, lines):
+        """Extract the specified section from the lines."""
+
+        new_lines = []
+        start = False
+        found = False
+        for l in lines:
+
+            # Found a snippet section marker with our specified name
+            m = self.RE_SNIPPET_SECTION.match(l)
+
+            # Handle escaped line
+            if m and start and m.group('escape'):
+                l = (
+                    m.group('pre') + m.group('escape').replace(';', '', 1) + m.group('inline_marker') +
+                    m.group('section') + m.group('post')
+                )
+
+            # Found a section we are looking for.
+            elif m is not None and m.group('name') == section:
+
+                # We found the start
+                if not start and m.group('type') == 'start':
+                    start = True
+                    found = True
+                    continue
+
+                # Ignore duplicate start
+                elif start and m.group('type') == 'start':
+                    continue
+
+                # We found the end
+                elif start and m.group('type') == 'end':
+                    start = False
+                    break
+
+                # We found an end, but no start
+                else:
+                    break
+
+            # Found a section we don't care about, so ignore it.
+            elif m and start:
+                continue
+
+            # We are currently in a section, so append the line
+            if start:
+                new_lines.append(l)
+
+        if not found and self.check_paths:
+            raise SnippetMissingError(f"Snippet section '{section}' could not be located")
+
+        return self.dedent(new_lines) if self.dedent_subsections else new_lines
+
+    def dedent(self, lines):
+        """De-indent lines."""
+
+        return textwrap.dedent('\n'.join(lines)).split('\n')
 
     def get_snippet_path(self, path):
         """Get snippet path."""
@@ -84,21 +164,25 @@ class SnippetPreprocessor(Preprocessor):
         for base in self.base_path:
             if os.path.exists(base):
                 if os.path.isdir(base):
-                    filename = os.path.join(base, path)
+                    if self.restrict_base_path:
+                        filename = os.path.abspath(os.path.join(base, path))
+                        # If the absolute path is no longer under the specified base path, reject the file
+                        if not filename.startswith(base):
+                            continue
+                    else:
+                        filename = os.path.join(base, path)
                     if os.path.exists(filename):
                         snippet = filename
                         break
                 else:
-                    basename = os.path.basename(base)
                     dirname = os.path.dirname(base)
-                    if basename.lower() == path.lower():
-                        filename = os.path.join(dirname, path)
-                        if os.path.exists(filename):
-                            snippet = filename
-                            break
+                    filename = os.path.join(dirname, path)
+                    if os.path.exists(filename) and os.path.samefile(filename, base):
+                        snippet = filename
+                        break
         return snippet
 
-    @functools.lru_cache()
+    @functools.lru_cache  # noqa: B019
     def download(self, url):
         """
         Actually download the snippet pointed to by the passed URL.
@@ -106,32 +190,45 @@ class SnippetPreprocessor(Preprocessor):
         The most recently used files are kept in a cache until the next reset.
         """
 
+        http_request = urllib.request.Request(url, headers=self.url_request_headers)
         timeout = None if self.url_timeout == 0 else self.url_timeout
-        with request.urlopen(url, timeout=timeout) as response:
+        with urllib.request.urlopen(http_request, timeout=timeout) as response:
 
             # Fail if status is not OK
             status = response.status if util.PY39 else response.code
             if status != 200:
-                raise SnippetMissingError('Cannot download snippet {}'.format(url))
+                raise SnippetMissingError(f"Cannot download snippet '{url}'")
 
             # We provide some basic protection against absurdly large files.
             # 32MB is chosen as an arbitrary upper limit. This can be raised if desired.
-            length = response.headers.get("content-length")
-            if length is None:
-                raise ValueError("Missing content-length header")
-            content_length = int(length)
+            content = None
+            if "content-length" not in response.headers:
+                # we have to read to know if we went over the max, but never more than `url_max_size`
+                # where `url_max_size` == 0 means unlimited
+                content = response.read(self.url_max_size) if self.url_max_size != 0 else response.read()
+                content_length = len(content)
+            else:
+                content_length = int(response.headers["content-length"])
 
             if self.url_max_size != 0 and content_length >= self.url_max_size:
-                raise ValueError("refusing to read payloads larger than or equal to {}".format(self.url_max_size))
+                raise ValueError(f"refusing to read payloads larger than or equal to {self.url_max_size}")
 
             # Nothing to return
             if content_length == 0:
                 return ['']
 
-            # Process lines
-            return [l.decode(self.encoding) for l in response.readlines()]
+            if content is None:
+                # content-length was in the header, so we did not read yet
+                content = response.read()
 
-    def parse_snippets(self, lines, file_name=None, is_url=False):
+            # Process lines
+            last = content.endswith((b'\r', b'\n'))
+            s_lines = [l.decode(self.encoding) for l in content.splitlines()]
+            if last:
+                s_lines.append('')
+            return s_lines
+
+    def parse_snippets(self, lines, file_name=None, is_url=False, is_section=False):
         """Parse snippets snippet."""
 
         if file_name:
@@ -146,6 +243,11 @@ class SnippetPreprocessor(Preprocessor):
             inline = False
             m = self.RE_ALL_SNIPPETS.match(line)
             if m:
+                if m.group('escape'):
+                    # The snippet has been escaped, replace first `;` and continue.
+                    new_lines.append(line.replace(';', '', 1))
+                    continue
+
                 if block and m.group('inline_marker'):
                     # Don't use inline notation directly under a block.
                     # It's okay if inline is used again in sub file though.
@@ -161,6 +263,20 @@ class SnippetPreprocessor(Preprocessor):
                     continue
 
             elif not block:
+                if not is_section:
+                    # Check for section line, if present remove, if escaped, reformat it
+                    m2 = self.RE_SNIPPET_SECTION.match(line)
+                    if m2 and m2.group('escape'):
+                        line = (
+                            m2.group('pre') + m2.group('escape').replace(';', '', 1) + m2.group('inline_marker') +
+                            m2.group('section') + m2.group('post')
+                        )
+                        m2 = None
+
+                    # Found a section that must be removed
+                    if m2 is not None:
+                        continue
+
                 # Not in snippet, and we didn't find an inline,
                 # so just a normal line
                 new_lines.append(line)
@@ -184,8 +300,30 @@ class SnippetPreprocessor(Preprocessor):
                         continue
 
                 # Ignore commented out lines
-                if path.startswith('; '):
+                if path.startswith(';'):
                     continue
+
+                # Get line numbers (if specified)
+                end = []
+                start = []
+                section = None
+                m = self.RE_SNIPPET_FILE.match(path)
+                path = '' if m is None else m.group(1).strip()
+                # Looks like we have an empty file and only lines specified
+                if not path:
+                    if self.check_paths:
+                        raise SnippetMissingError(f"Snippet at path '{path}' could not be found")
+                    else:
+                        continue
+                if m.group(2):
+                    for nums in m.group(2)[1:].split(','):
+                        span = nums.split(':')
+                        st = int(span[0]) if span[0] else None
+                        start.append(st if st is None or st < 0 else max(0, st - 1))
+                        en = int(span[1]) if len(span) > 1 and span[1] else None
+                        end.append(en)
+                elif m.group(3):
+                    section = m.group(3)[1:]
 
                 # Ignore path links if we are in external, downloaded content
                 is_link = path.lower().startswith(('https://', 'http://'))
@@ -206,7 +344,13 @@ class SnippetPreprocessor(Preprocessor):
                     if not url:
                         # Read file content
                         with codecs.open(snippet, 'r', encoding=self.encoding) as f:
-                            s_lines = [l for l in f]
+                            last = False
+                            s_lines = []
+                            for l in f:
+                                last = l.endswith(('\r', '\n'))
+                                s_lines.append(l.strip('\r\n'))
+                            if last:
+                                s_lines.append('')
                     else:
                         # Read URL content
                         try:
@@ -216,19 +360,32 @@ class SnippetPreprocessor(Preprocessor):
                                 raise
                             s_lines = []
 
+                    if s_lines:
+                        total = len(s_lines)
+                        if start and end:
+                            final_lines = []
+                            for sel in zip(start, end):
+                                s_start = util.clamp(total + sel[0], 0, total) if sel[0] and sel[0] < 0 else sel[0]
+                                s_end = util.clamp(total + 1 + sel[1], 0, total) if sel[1] and sel[1] < 0 else sel[1]
+                                final_lines.extend(s_lines[slice(s_start, s_end, None)])
+                            s_lines = self.dedent(final_lines) if self.dedent_subsections else final_lines
+                        elif section:
+                            s_lines = self.extract_section(section, s_lines)
+
                     # Process lines looking for more snippets
                     new_lines.extend(
                         [
                             space + l2 for l2 in self.parse_snippets(
-                                [l.rstrip('\r\n') for l in s_lines],
+                                s_lines,
                                 snippet,
-                                is_url=url
+                                is_url=url,
+                                is_section=section is not None
                             )
                         ]
                     )
 
                 elif self.check_paths:
-                    raise SnippetMissingError("Snippet at path %s could not be found" % path)
+                    raise SnippetMissingError(f"Snippet at path '{path}' could not be found")
 
         # Pop the current file name out of the cache
         if file_name:
@@ -241,7 +398,7 @@ class SnippetPreprocessor(Preprocessor):
 
         self.seen = set()
         if self.auto_append:
-            lines.extend("\n\n--8<--\n{}\n--8<--\n".format('\n\n'.join(self.auto_append)).split('\n'))
+            lines.extend("\n\n-8<-\n{}\n-8<-\n".format('\n\n'.join(self.auto_append)).split('\n'))
 
         return self.parse_snippets(lines)
 
@@ -254,6 +411,10 @@ class SnippetExtension(Extension):
 
         self.config = {
             'base_path': [["."], "Base path for snippet paths - Default: [\".\"]"],
+            'restrict_base_path': [
+                True,
+                "Restrict snippet paths such that they are under the base paths - Default: True"
+            ],
             'encoding': ["utf-8", "Encoding of snippets - Default: \"utf-8\""],
             'check_paths': [False, "Make the build fail if a snippet can't be found - Default: \"False\""],
             "auto_append": [
@@ -262,10 +423,12 @@ class SnippetExtension(Extension):
             ],
             'url_download': [False, "Download external URLs as snippets - Default: \"False\""],
             'url_max_size': [DEFAULT_URL_SIZE, "External URL max size (0 means no limit)- Default: 32 MiB"],
-            'url_timeout': [DEFAULT_URL_TIMEOUT, 'Defualt URL timeout (0 means no timeout) - Default: 10 sec']
+            'url_timeout': [DEFAULT_URL_TIMEOUT, 'Defualt URL timeout (0 means no timeout) - Default: 10 sec'],
+            'url_request_headers': [DEFAULT_URL_REQUEST_HEADERS, "Extra request Headers - Default: {}"],
+            'dedent_subsections': [False, "Dedent subsection extractions e.g. 'sections' and/or 'lines'."]
         }
 
-        super(SnippetExtension, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def extendMarkdown(self, md):
         """Register the extension."""

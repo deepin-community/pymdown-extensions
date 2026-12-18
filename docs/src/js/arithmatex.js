@@ -12,6 +12,11 @@ export default (className, mode) => {
       }
     }
   } else if (mode === 'mathjax') {
+    if (typeof  MathJax.startup.output.clearCache !== "undefined") {
+      MathJax.startup.output.clearCache()
+    }
+    MathJax.typesetClear()
+    MathJax.texReset()
     MathJax.typesetPromise()
   }
 }

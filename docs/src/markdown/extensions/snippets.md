@@ -4,6 +4,11 @@
 
 ## Overview
 
+/// warning | Not Meant for User Facing Sites
+Snippets is meant to make including snippets in documentation easier, but it should not be used for user facing sites
+that take and parse user content dynamically.
+///
+
 Snippets is an extension to insert markdown or HTML snippets into another markdown file.  Snippets is great for
 situations where you have content you need to insert into multiple documents.  For instance, this document keeps all its
 hyperlinks in a separate file and then includes those hyperlinks at the bottom of a document via Snippets. If a link
@@ -11,11 +16,9 @@ needs to be updated, it can be updated in one location instead of updating them 
 
 Snippets is run as a preprocessor, so if a snippet is found in a fenced code block etc., it will still get processed.
 
-If when a snippet declaration is processed, and the specified file cannot be found, then the markup will be removed.
-If you need to show a snippet example in fenced code, please escape it as listed in
-[Snippets Notation](#snippets-notation).
+If a snippet declaration is processed, and the specified file cannot be found, then the markup will be removed.
 
-Snippets can handle recursive file inclusion.  And if Snippets encounters the same file in the current stack, it will
+Snippets can handle recursive file inclusion. And if Snippets encounters the same file in the current stack, it will
 avoid re-processing it in order to avoid an infinite loop (or crash on hitting max recursion depth).
 
 This is meant for simple file inclusion, it has no intention to implement features from complex template systems. If you
@@ -29,6 +32,185 @@ The Snippets extension can be included in Python Markdown by using the following
 import markdown
 md = markdown.Markdown(extensions=['pymdownx.snippets'])
 ```
+
+## Snippets Notation
+
+There are two modes of inserting snippets: single line and block. Single line mode accepts a single file name, and block
+accepts multiple files. Snippets does not require a specific extension, and as long as a valid file name is specified,
+it will attempt to process it.
+
+Snippets paths are relative to base location, by default the current working directory. You can specify a new base
+location by setting the `base_path`. You can even allow downloading snippets from external locations. To learn more,
+check out ["Specifying Snippet Locations"](#specifying-snippet-locations) and ["URL Snippets"](#url-snippets).
+
+### Single Line Format
+
+Single line format is done by placing the following markup for the single line notation:
+
+```
+;--8<-- "filename.ext"
+```
+
+As you can see, the notation is ASCII scissors cutting a line followed by the file name.  In the case of the single line
+variant, the file name follows directly after the scissors and is quoted.  In the case of the block format, the file
+names follow on separate lines and an additional scissor is added afterwards to signal the end of the block.
+
+The dashes can be as few as 1 (`-8<-`) or longer if desired (`---8<---------`); whatever your preference is.  The
+important thing is that the notation must reside on a line(s) by itself, and the path, must be quoted in the case of the
+single line notation.  If the file name is indented, the content will be indented to that level as well.
+
+You can temporarily disable the snippet by placing a `;` before the file name:
+
+```
+;--8<-- "; skip.md"
+```
+
+### Block Format
+
+The second approach is known as the block format. Block format allows you to insert multiple files.
+
+```
+;--8<--
+filename.md
+filename.log
+;--8<--
+```
+The block format differs from the single format by requiring the content to be fenced between two `--8<--`. The start
+and end `--8<--` must be on a line by themselves.
+
+When using the block format empty lines are also preserved within the block. Consider the example below.
+
+```
+;--8<--
+fileA.md
+
+fileB.md
+;--8<--
+```
+
+This would yield:
+
+```
+Content of file A.
+
+Content of file B.
+```
+
+If you have a file you want to temporarily ignore, you can comment it out by placing a `;` at the start of the line.
+
+```
+;--8<--
+include.md
+; skip.md
+;--8<--
+```
+
+### Snippet Lines
+
+/// new | New 9.6
+///
+
+When specifying a snippet, you can specify which lines of the Snippet file that you wish to include. To specify line
+numbers, simply append the start and/or end to the end of the file name with each number separated with `:`.
+
+-   To specify extraction of content to start at a specific line number, simply use `file.md:3`.
+-   To extract all content up to a specific line, use `file.md::3`. This will extract lines 1 - 3.
+-   To extract all content starting at a specific line up to another line, use `file.md:4:6`. This will extract lines
+    4 - 6.
+-   If you'd like to specify multiple blocks of extraction, separate each one with a `,`: `file.md:1:3,5:6`.
+
+    Each line selection is evaluated independently of previous selections. Selections will be performed in the order
+    they are specified. No additional separators (empty lines or otherwise) are inserted between selections, they are
+    inserted exactly as specified.
+-   Negative indexes can be used as well and will be converted to positive indexes based on the total number of lines
+    in the snippet. If a snippet has 10 lines, then `-1` would correspond with line `10` and `-10` would correspond with
+    line `1`.
+
+    Be mindful of snippets with trailing, empty new lines at the end as those will be considered as well.
+
+/// note
+Lines are never specified with `0`. If `0` is used it will be clamped to `1`.
+///
+
+```
+;--8<-- "file.md:4:6"
+
+;--8<--
+include.md::3
+;--8<--
+```
+
+/// new | 10.13
+Specifying multiple line selections separated with `,` and negative indexing was added in 10.13.
+///
+
+### Snippet Sections
+
+/// new | New 9.7
+///
+
+Specifying snippet lines may not always be ideal. The source could change by moving, adding, and/or removing lines. A way
+around this is to partition a snippet into named sections and then targeting a specific section to be included instead
+of specific line numbers.
+
+Snippet sections can be specified by surrounding a block of text with `--8<-- [start:name]` and `--8<-- [end:name]`.
+Then a file can simply specify the snippet using the name instead of line numbers.
+
+```
+;--8<-- "include.md:name"
+
+;--8<--
+include.md:name
+;--8<--
+```
+
+Unlike other snippet syntax, the section start and end syntax do not have to be on a line by themselves. This allows
+you to embed them in comments depending on the file type. When a section is included, the line with the start and end
+are always omitted.
+
+If we wanted to include a function from a Python source, we could specify the snippet as follows:
+
+```python
+# --8<-- [start:func]
+def my_function(var):
+    pass
+# --8<-- [end:func]
+```
+
+And then just include it in our document:
+
+```
+;--8<-- "example.py:func"
+```
+
+### Escaping Snippets Notation
+
+/// new | New 9.6
+///
+
+If it is necessary to demonstrate the snippet syntax, an escaping method is required. If you need to escape snippets,
+just place a `;` right before `-8<-`. This will work for both single line and block format. An escaped snippet
+notation will be passed through the Markdown parser with the first `;` removed.
+
+
+````text title="Escaped Snippets"
+```
+;;--8<-- "escaped.md"
+;;;--8<-- "escaped.md"
+```
+````
+
+/// html | div.result
+```
+;--8<-- "escaped.md"
+;;--8<-- "escaped.md"
+```
+///
+
+/// warning | Legacy Escaping
+The legacy escape method required placing a space at the end of the line with `-8<-`, while this should still
+work, this behavior will be removed at sometime in the future and is discouraged.
+///
 
 ## Specifying Snippet Locations
 
@@ -49,75 +231,34 @@ URLs, if `url_download` is enabled, can also be used as snippets. Instead of usi
 its place. By default, a max size for content is specified with `url_max_size` and a default timeout via `url_timeout`.
 If either of these is set to zero, the limits will be ignored.
 
-!!! warning "Nested Snippets"
-    One thing to note though, if a snippet is included via a URL, all nested snippets within it must also be URLs. URL
-    snippets are not allowed to reference local snippet files.
+To pass arbitrary HTTP headers in every HTTP request use `url_request_headers`.
 
-!!! new "New 9.5"
-    URL snippet support was introduced in 9.5.
+/// warning | Nested Snippets
+One thing to note though, if a snippet is included via a URL, all nested snippets within it must also be URLs. URL
+snippets are not allowed to reference local snippet files.
+///
 
-## Snippets Notation
+/// new | New 9.5
+URL snippet support was introduced in 9.5.
+///
 
-There are two modes of inserting snippets: single line and block. Single line mode accepts a single file name, and block
-accepts multiple files. Snippets does not require a specific extension, and as long as a valid file name is specified,
-it will attempt to process it.
+## Dedent Subsections
 
-Single line format is done by placing the following markup for the single line notation:
+/// new | New 9.10
+///
 
-<pre><code>--8&lt;-- "filename.ext"</code></pre>
+/// warning | Experimental
+///
 
-Or you can insert multiple files with block notation:
+By default, when a subsection is extracted from a file via the [section notation](#snippet-sections) or the
+[lines notation](#snippet-lines), the content is inserted exactly how it is extracted. Unfortunately, sometimes you are
+extracting an indented chunk, and you do not intend for that chunk to be indented.
 
-<pre><code>--8&lt;--
-filename.md
-filename.log
---8&lt;--</code></pre>
+`dedent_subsections` is a recent option that has been added to see if it alleviates the issue. When specifying a
+subsection of a file to insert as a snippet, via "sections" or "lines", that content will have all common leading
+whitespace removed from every line in text.
 
-As you can see, the notation is ASCII scissors cutting a line followed by the file name.  In the case of the single line
-variant, the file name follows directly after the scissors and is quoted.  In the case of the block format, the file
-names follow on separate lines and an additional scissor is added afterwards to signal the end of the block.
-
-The dashes can be as few as 2 (`--8<--`) or longer if desired (`---8<---------`); whatever your preference is.  The
-important thing is that the notation must reside on a line(s) by itself, and the path must be quoted in the case of the
-single line notation.  If the file name is indented, the content will be indented to that level as well.  To reduce
-confusion in block format, it is advised to ensure the entire block is indented to the same level.  If you need to
-escape the syntax, just make sure a minimum of a space is after the quoted file name for single line format, or a space
-after the start or end block markers in block format.
-
-<pre><code>--8&lt;-- "escaped notation"&lt;space&gt;
-
---8&lt;--&lt;space&gt;
-escaped notation
---8&lt;--&lt;space&gt;</code></pre>
-
-If you have a file you want to temporarily ignore, you can comment it out by prepending the path with `; ` (notice the
-semicolon is followed by a space).  This works for both single line and block format:
-
-<pre><code>--8&lt;-- "; skip.md"
-
---8&lt;--
-include.md
-; skip.md
---8&lt;--</code></pre>
-
-## Formatting Snippets
-
-When inserting your snippet, it is important to remember that some snippets may need whitespace around them.
-
-<pre><code>This is the file that is including the snippet.
-We want blank lines before and after the insertion:
-
---8&lt;-- "insert.md"
-
-So we put blank lines around the insertion.</code></pre>
-
-In block format, it is important to note that empty lines are preserved for formatting:
-
-<pre><code>--8&lt;--
-file1.md
-
-file2.md
---8&lt;--</code></pre>
+Depending on how the feature is received, it may be made the default in the future.
 
 ## Auto-Append Snippets
 
@@ -131,12 +272,15 @@ appended to every to Markdown content. Each entry in the list searched for relat
 
 ## Options
 
-Option         | Type        | Default          | Description
--------------- | ----------- | ---------------- |------------
-`base_path`    | \[string\]  | `#!py3 ['.']`    | A list of strings indicating base paths to be used resolve snippet locations. For legacy purposes, a single string will also be accepted as well. Base paths will be resolved in the order they are specified. When resolving a file name, the first match wins. If a file name is specified, the base name will be matched.
-`encoding`     | string      | `#!py3 'utf-8'`  | Encoding to use when reading in the snippets.
-`check_paths`  | bool        | `#!py3 False`    | Make the build fail if a snippet can't be found.
-`auto_append`  | \[string]\] | `#!py3 []`       | A list of snippets (relative to the `base_path`) to auto append to the Markdown content.
-`url_download` | bool        | `#!py3 False`    | Allows URLs to be specified as file snippets. URLs will be downloaded and inserted accordingly.
-`url_max_size` | int         | `#!py3 33554432` | Sets an arbitrary max content size. If content length is reported to be larger, and exception will be thrown. Default is ~32 MiB.
-`url_timeout`  | float       | `#!py3 10.0`     | Passes an arbitrary timeout in seconds to URL requestor. By default this is set to 10 seconds.
+Option                 | Type            | Default          | Description
+---------------------- | --------------- | ---------------- |------------
+`base_path`            | \[string\]      | `#!py3 ['.']`    | A list of strings indicating base paths to be used resolve snippet locations. For legacy purposes, a single string will also be accepted as well. Base paths will be resolved in the order they are specified. When resolving a file name, the first match wins. If a file name is specified, the base name will be matched.
+`encoding`             | string          | `#!py3 'utf-8'`  | Encoding to use when reading in the snippets.
+`check_paths`          | bool            | `#!py3 False`    | Make the build fail if a snippet can't be found.
+`auto_append`          | \[string\]      | `#!py3 []`       | A list of snippets (relative to the `base_path`) to auto append to the Markdown content.
+`url_download`         | bool            | `#!py3 False`    | Allows URLs to be specified as file snippets. URLs will be downloaded and inserted accordingly.
+`url_max_size`         | int             | `#!py3 33554432` | Sets an arbitrary max content size. If content length is reported to be larger, and exception will be thrown. Default is ~32 MiB.
+`url_timeout`          | float           | `#!py3 10.0`     | Passes an arbitrary timeout in seconds to URL requestor. By default this is set to 10 seconds.
+`url_request_headers`  | {string:string} | `#!py3 {}`       | Passes arbitrary headers to URL requestor. By default this is set to empty map.
+`dedent_subsections`   | bool            | `#!py3 False`    | Remove any common leading whitespace from every line in text of a subsection that is inserted via "sections" or by "lines".
+`restrict_base_path`   | bool            | `#!py True`      | Ensure that the specified snippets are children of the specified base path(s). This prevents a path relative to the base path, but not explicitly a child of the base path.

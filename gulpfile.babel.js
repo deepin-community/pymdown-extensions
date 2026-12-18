@@ -9,7 +9,7 @@ import yargs from "yargs"
 import {hideBin} from "yargs/helpers"
 import gulp from "gulp"
 import gulpSass from "gulp-sass"
-import sassCompiler from "sass"
+import * as sassCompiler from "sass"
 import postcss from "gulp-postcss"
 import scss from "postcss-scss"
 import autoprefixer from "autoprefixer"
@@ -18,7 +18,7 @@ import childProcess from "child_process"
 import gulpif from "gulp-if"
 import concat from "gulp-concat"
 import mqpacker from "css-mqpacker"
-import {terser} from "rollup-plugin-terser"
+import terser from '@rollup/plugin-terser'
 import {rollup} from "rollup"
 import {babel as rollupBabel, getBabelOutputPlugin} from "@rollup/plugin-babel"
 import stylelint from "gulp-stylelint"
@@ -26,7 +26,7 @@ import eslint from "gulp-eslint"
 import rev from "gulp-rev"
 import revReplace from "gulp-rev-replace"
 import vinylPaths from "vinyl-paths"
-import del from "del"
+import {deleteAsync, deleteSync} from "del"
 import touch from "gulp-touch-fd"
 import path from "path"
 import inlineSvg from "postcss-inline-svg"
@@ -97,11 +97,12 @@ const config = {
 const rollupjs = async(sources, options) => {
 
   const pluginModules = [rollupBabel({babelHelpers: "bundled"})]
-  if (options.minify) {
-    pluginModules.push(terser())
-  }
   if (options.revision) {
     pluginModules.push(outputManifest.default({fileName: "manifest-js.json", isMerge: options.merge}))
+  }
+  const outputPlugins = [getBabelOutputPlugin({allowAllFormats: true, presets: ["@babel/preset-env"]})]
+  if (options.minify) {
+    outputPlugins.push(terser())
   }
 
   let p = Promise.resolve()
@@ -116,12 +117,15 @@ const rollupjs = async(sources, options) => {
         await bundle.write({
           dir: options.dest,
           format: "iife",
+          sourcemapPathTransform: (relativeSourcePath, sourcemapPath) => {  // eslint-disable-line no-unused-vars
+            // Something changed and now we must force the mapping to be relative to the file.
+            return path.basename(relativeSourcePath)
+          },
+          sourcemapFile: src,
           entryFileNames: (options.revision) ? "[name]-[hash].js" : "[name].js",
           chunkFileNames: (options.revision) ? "[name]-[hash].js" : "[name].js",
           sourcemap: options.sourcemap,
-          plugins: [
-            getBabelOutputPlugin({allowAllFormats: true, presets: ["@babel/preset-env"]})
-          ]
+          plugins: outputPlugins
         })
       })
     })
@@ -165,8 +169,7 @@ gulp.task("scss:build:sass", () => {
     autoprefixer
   ].filter(t => t)
 
-  gulp.src(`${config.folders.theme}/manifest-css.json`, {allowEmpty: true})
-    .pipe(vinylPaths(del))
+  deleteSync(`${config.folders.theme}/manifest-css.json`)
 
   return gulp.src("./docs/src/scss/extra*.scss")
     .pipe(sourcemaps.init())
@@ -174,7 +177,8 @@ gulp.task("scss:build:sass", () => {
       includePaths: [
         "node_modules/modularscale-sass/stylesheets",
         "node_modules/material-design-color",
-        "node_modules/material-shadows"]
+        "node_modules/material-shadows"],
+      silenceDeprecations: ['legacy-js-api']
     }).on("error", sass.logError))
     .pipe(postcss(plugins))
     .pipe(gulpif(config.compress.enabled, cleanCSS()))
@@ -221,13 +225,11 @@ gulp.task("scss:watch", () => {
 })
 
 gulp.task("scss:clean", () => {
-  return gulp.src(config.files.css, {allowEmpty: true})
-    .pipe(vinylPaths(del))
+  return deleteAsync(config.files.css)
 })
 
 gulp.task("js:build:rollup", async() => {
-  gulp.src(`${config.folders.theme}/manifest-js.json`, {allowEmpty: true})
-    .pipe(vinylPaths(del))
+  deleteSync(`${config.folders.theme}/manifest-js.json`)
 
   return await rollupjs(
     [
@@ -246,17 +248,17 @@ gulp.task("js:build:rollup", async() => {
 })
 
 gulp.task("html:build", () => {
-  return gulp.src("./docs/src/html/*")
+  return gulp.src("./docs/src/html/*.html")
     .pipe(gulpif(config.revision, revReplace({
       manifest: gulp.src(`${config.folders.theme}/manifest*.json`, {allowEmpty: true}),
       replaceInExtensions: [".html"]
     })))
     .pipe(replace(/((?:\r?\n?\s*)<!--[\s\S]*?-->(?:\s*)(?=\r?\n)|<!--[\s\S]*?-->)/g, ""))
-    .pipe(gulp.dest("./docs/theme/partials"))
+    .pipe(gulp.dest("./docs/theme/partials/"))
 })
 
 gulp.task("html:watch", () => {
-  gulp.watch("./docs/src/html/*", gulp.series("html:build", "mkdocs:update"))
+  gulp.watch("./docs/src/html/*.html", gulp.series("html:build", "mkdocs:update"))
 })
 
 gulp.task("js:build", gulp.series("js:build:rollup", "html:build", () => {
@@ -265,7 +267,7 @@ gulp.task("js:build", gulp.series("js:build:rollup", "html:build", () => {
       manifest: gulp.src(`${config.folders.theme}/manifest*.json`, {allowEmpty: true}),
       replaceInExtensions: [".yml"]
     })))
-    .pipe(gulp.dest("."))
+    .pipe(gulp.dest("./"))
 }))
 
 gulp.task("js:lint", () => {
@@ -280,8 +282,7 @@ gulp.task("js:watch", () => {
 })
 
 gulp.task("js:clean", () => {
-  return gulp.src(config.files.js, {allowEmpty: true})
-    .pipe(vinylPaths(del))
+  return deleteAsync(config.files.js)
 })
 
 // ------------------------------
@@ -312,8 +313,7 @@ gulp.task("mkdocs:build", () => {
 })
 
 gulp.task("mkdocs:clean", () => {
-  return gulp.src(config.folders.mkdocs, {allowEmpty: true})
-    .pipe(vinylPaths(del))
+  return deleteAsync(config.folders.mkdocs)
 })
 
 // ------------------------------

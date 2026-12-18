@@ -4,7 +4,7 @@ Upstream-Contact: Isaac Muse <Isaac.Muse@gmail.com>
 Source: https://github.com/facelessuser/pymdown-extensions
 
 Files: *
-Copyright: (c) 2014 - 2022 Isaac Muse
+Copyright: (c) 2014 - 2023 Isaac Muse
 License: MIT
 
 Files: debian/*

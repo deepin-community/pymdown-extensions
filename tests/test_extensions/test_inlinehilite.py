@@ -8,13 +8,13 @@ import warnings
 def _format(src, language, class_name, md):
     """Inline math formatter."""
 
-    return '<span class="lang-%s %s">%s</span>' % (language, class_name, src)
+    return '<span class="lang-{} {}">{}</span>'.format(language, class_name, src)
 
 
 def _default_format(src, language, class_name, md):
     """Inline math formatter."""
 
-    return '<custom class="lang-%s %s">%s</custom>' % (language, class_name, src)
+    return '<custom class="lang-{} {}">{}</custom>'.format(language, class_name, src)
 
 
 def _format_exploder(src, language, class_name, md):
@@ -224,7 +224,62 @@ class TestInlineHiliteGuess(util.MdCase):
 
         self.check_markdown(
             r'`import module`.',
-            r'<p><code class="inlinehilite"><span class="kn">import</span> <span class="nn">module</span></code>.</p>'
+            r'<p><code class="inlinehilite"><span class="kn">import</span><span class="w"> </span><span class="nn">module</span></code>.</p>'  # noqa: E501
+        )
+
+
+class TestInlineHiliteGuessInline(util.MdCase):
+    """Test inline highlight with guessing set to be inline only."""
+
+    extension = [
+        'pymdownx.highlight',
+        'pymdownx.inlinehilite',
+        'pymdownx.superfences'
+    ]
+    extension_configs = {
+        'pymdownx.highlight': {
+            'guess_lang': 'inline'
+        },
+        'pymdownx.inlinehilite': {
+            'css_class': 'inlinehilite',
+            'style_plain_text': True
+        }
+    }
+
+    def test_guessing_inline(self):
+        """Ensure guessing can be enabled for inline only."""
+
+        self.check_markdown(
+            r'`import module`.',
+            r'<p><code class="inlinehilite"><span class="kn">import</span><span class="w"> </span><span class="nn">module</span></code>.</p>'  # noqa: E501
+        )
+
+    def test_no_guessing_block(self):
+        """Ensure block is not guessed when set as inline only."""
+
+        self.check_markdown(
+            r'''
+            ```
+            <!DOCTYPE html>
+            <html>
+            <body>
+            <h1>My great test</h1>
+            <p>Thou shalt be re-educated through labour should this test ever fails.</p>
+            </body>
+            </html>
+            ```
+            ''',
+            r'''
+            <div class="highlight"><pre><span></span><code>&lt;!DOCTYPE html&gt;
+            &lt;html&gt;
+            &lt;body&gt;
+            &lt;h1&gt;My great test&lt;/h1&gt;
+            &lt;p&gt;Thou shalt be re-educated through labour should this test ever fails.&lt;/p&gt;
+            &lt;/body&gt;
+            &lt;/html&gt;
+            </code></pre></div>
+            ''',
+            True
         )
 
 
@@ -550,7 +605,7 @@ class TestInlineHiliteCustomBrokenFormatter(util.MdCase):
 
         self.check_markdown(
             r'`#!test boom`',
-            r'<p>`#!test boom`</p>'  # noqa: E501
+            r'<p>`#!test boom`</p>'
         )
 
 
@@ -579,5 +634,5 @@ class TestInlineHiliteCustomBrokenFormatterFail(util.MdCase):
         with self.assertRaises(InlineHiliteException):
             self.check_markdown(
                 r'`#!test boom`',
-                r''  # noqa: E501
+                r''
             )

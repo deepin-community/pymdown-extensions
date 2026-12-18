@@ -1,3 +1,6 @@
+@use "utilities/break";
+@use "utilities/convert";
+
 html {
   background-color: transparent;
 }
@@ -24,11 +27,11 @@ html {
   .md-header {
     color: var(--md-text-color);
     background-color: var(--md-header-bg-color);
-    border-bottom: px2rem(1px) solid var(--md-primary-fg-color);
+    border-bottom: convert.px2rem(1px) solid var(--md-primary-fg-color);
 
     &[data-md-state=shadow] {
-        box-shadow: 0 0 px2rem(4px) rgba(0,0,0,.15),
-                    0 0 px2rem(4px) px2rem(8px) rgba(0,0,0,.2);
+        box-shadow: 0 0 convert.px2rem(4px) rgba(0,0,0,.15),
+                    0 0 convert.px2rem(4px) convert.px2rem(8px) rgba(0,0,0,.2);
     }
   }
 
@@ -80,7 +83,7 @@ html {
     }
   }
 
-  @include break-to-device(tablet) {
+  @include break.break-to-device(tablet) {
 
     .md-nav--primary .md-nav__item--active > .md-nav__link:not(:hover) {
       color: var(--md-primary-fg-color);
@@ -90,11 +93,11 @@ html {
     .md-nav--primary .md-nav__title {
       color: var(--md-text-color);
       background-color: var(--md-header-bg-color);
-      border-bottom: px2rem(1px) solid var(--md-primary-fg-color);
+      border-bottom: convert.px2rem(1px) solid var(--md-primary-fg-color);
     }
   }
 
-  @include break-to-device(tablet portrait) {
+  @include break.break-to-device(tablet portrait) {
 
     // Repository containing source
     .md-nav__source {
@@ -105,7 +108,7 @@ html {
     .md-nav .md-nav__title {
       color: var(--md-text-color);
       background-color: var(--md-header-bg-color);
-      border-bottom: px2rem(1px) solid var(--md-primary-fg-color);
+      border-bottom: convert.px2rem(1px) solid var(--md-primary-fg-color);
     }
   }
 
@@ -115,7 +118,7 @@ html {
     background-color: var(--md-accent-bg-color--light);
 
     &:hover {
-      background-color: var(--md-default-bg-color);
+      background-color: var(--md-default-bg-color--light);
     }
 
     ~ .md-search__icon {
@@ -124,6 +127,14 @@ html {
     &::placeholder {
       color: var(--md-default-fg-color--light);
     }
+  }
+
+  [data-md-toggle=search]:checked~.md-header .md-search__input {
+    background-color: transparent;
+  }
+
+  .md-search__suggest {
+    color: var(--md-default-autocomplete-fg-color);
   }
 
   .md-search__overlay, .md-overlay {
@@ -137,7 +148,7 @@ html {
     }
 
     &-meta {
-      border-top: px2rem(1px) solid var(--md-primary-fg-color);
+      border-top: convert.px2rem(1px) solid var(--md-primary-fg-color);
     }
   }
 
@@ -147,8 +158,9 @@ html {
   }
 }
 
-/* Don't force capitalization of `H5` elements. */
 .md-typeset {
+
+  /* Don't force capitalization of `H5` elements. */
   h5 {
     color: var(--md-text-color);
     text-transform: none;
@@ -160,13 +172,24 @@ html {
 .md-search__scrollwrap,
 .md-typeset pre > code,
 .md-typeset div.mermaid,
+.md-typeset div.diagram,
 .md-typeset mermaid-div,
+.md-typeset diagram-div,
 .md-typeset pre.arithmatex,
 .md-typeset div.arithmatex {
+  // Firefox scrollbar and thumb
+  scrollbar-color: var(--md-default-fg-color--lighter) transparent;
+  scrollbar-width: thin;
+
+  // Firefox hovered scrollbar and thumb
+  &:hover {
+    scrollbar-color: var(--md-accent-fg-color) transparent;
+  }
+
   // Override native scrollbar styles
   &::-webkit-scrollbar {
-    width: px2rem(4px);
-    height: px2rem(4px);
+    width: convert.px2rem(4px);
+    height: convert.px2rem(4px);
   }
 
   &::-webkit-scrollbar-corner {
@@ -181,14 +204,5 @@ html {
     &:hover {
       background-color: var(--md-accent-fg-color);
     }
-  }
-
-  // Firefox scrollbar and thumb
-  scrollbar-color: var(--md-default-fg-color--lighter) transparent;
-  scrollbar-width: thin;
-
-  // Firefox hovered scrollbar and thumb
-  &:hover {
-    scrollbar-color: var(--md-accent-fg-color) transparent;
   }
 }

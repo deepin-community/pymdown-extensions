@@ -52,7 +52,7 @@ DEFAULT_CONFIG = {
         'Default: True'
     ],
     'guess_lang': [
-        False,
+        0,
         "Automatic language detection - Default: False"
     ],
     'css_class': [
@@ -123,6 +123,16 @@ DEFAULT_CONFIG = {
     'pygments_lang_class': [
         False,
         'If set to True, the language name used will be included as a class attached to the element. - Defaults: False'
+    ],
+    'stripnl': [
+        True,
+        'Strips leading and trailing newlines from code blocks. This is Pygments default behavior. Setting this to '
+        'False disables this and will retain leading and trailing newlines. This has no affect on inline code. '
+        '- Defaults: True'
+    ],
+    'default_lang': [
+        '',
+        'The assumed highlight language of a code block when no language is set. - Default text'
     ],
     '_enabled': [
         True,
@@ -222,7 +232,7 @@ if pygments:
                 yield t, self.RE_TABLE_NUMS.sub(r'\1<span></span>', line)
 
 
-class Highlight(object):
+class Highlight:
     """Highlight class."""
 
     def __init__(
@@ -230,7 +240,8 @@ class Highlight(object):
         noclasses=False, extend_pygments_lang=None, linenums=None, linenums_special=-1,
         linenums_style='table', linenums_class='linenums', language_prefix='language-',
         code_attr_on_pre=False, auto_title=False, auto_title_map=None, line_spans='',
-        anchor_linenums=False, line_anchors='', pygments_lang_class=False
+        anchor_linenums=False, line_anchors='', pygments_lang_class=False, stripnl=True,
+        default_lang=''
     ):
         """Initialize."""
 
@@ -249,6 +260,8 @@ class Highlight(object):
         self.line_anchors = line_anchors
         self.anchor_linenums = anchor_linenums
         self.pygments_lang_class = pygments_lang_class
+        self.stripnl = stripnl
+        self.default_lang = default_lang
 
         if self.anchor_linenums and not self.line_anchors:
             self.line_anchors = '__codelineno'
@@ -274,15 +287,15 @@ class Highlight(object):
 
         return self.extend_pygments_lang.get(language.lower(), (language, {}))
 
-    def get_lexer(self, src, language):
+    def get_lexer(self, src, language, inline, stripnl):
         """Get the Pygments lexer."""
 
         name = language
 
+        lexer_options = {'stripnl': stripnl}
         if language:
-            language, lexer_options = self.get_extended_language(language)
-        else:
-            lexer_options = {}
+            language, options = self.get_extended_language(language)
+            lexer_options.update(options)
 
         # Try and get lexer by the name given.
         try:
@@ -291,14 +304,14 @@ class Highlight(object):
             lexer = None
 
         if lexer is None:
-            if self.guess_lang:
+            if (self.guess_lang is True) or (self.guess_lang == 'inline' if inline else self.guess_lang == 'block'):
                 try:
-                    lexer = guess_lexer(src)
+                    lexer = guess_lexer(src, **lexer_options)
                     name = lexer.aliases[0]
                 except Exception:  # pragma: no cover
                     pass
         if lexer is None:
-            lexer = get_lexer_by_name('text')
+            lexer = get_lexer_by_name(self.default_lang or 'text', **lexer_options)
             name = lexer.aliases[0]
         return lexer, name
 
@@ -324,6 +337,10 @@ class Highlight(object):
             (self.linenums and linestart != 0) or
             (self.linenums is not False and linestart > 0)
         ) and not inline > 0
+        class_str = ''
+
+        if not language and self.default_lang:
+            language = self.default_lang
 
         # Convert with Pygments.
         if pygments and self.use_pygments:
@@ -331,8 +348,13 @@ class Highlight(object):
             if p_ver < (2, 12):  # pragma: no cover
                 raise RuntimeError('Pymdownx Highlight requires at least Pygments 2.12+ if enabling Pygments')
 
+            if inline:
+                stripnl = True
+            else:
+                stripnl = self.stripnl
+
             # Setup language lexer.
-            lexer, lang_name = self.get_lexer(src, language)
+            lexer, lang_name = self.get_lexer(src, language, inline, stripnl)
             if self.pygments_lang_class:
                 class_names.insert(0, self.language_prefix + lang_name)
             linenums = self.linenums_style if linenums_enabled else False
@@ -346,13 +368,15 @@ class Highlight(object):
 
             id_str = ID_ATTR.format(id_value) if id_value else ''
 
+            lineno_id = id_value if id_value else str(code_block_count)
+
             if not attrs:
                 attr_str = ''
             else:
                 temp = []
                 for k, v in attrs.items():
                     if k.startswith('data-'):
-                        temp.append('{k}="{v}"'.format(k=k, v=v))
+                        temp.append(f'{k}="{v}"')
                 attr_str = ' ' + ' '.join(temp) if temp else ''
 
             # Setup line specific settings.
@@ -386,9 +410,9 @@ class Highlight(object):
                 hl_lines=hl_lines,
                 wrapcode=True,
                 filename=title if not inline else "",
-                linespans="{}-{:d}".format(self.line_spans, code_block_count) if self.line_spans and not inline else '',
+                linespans=f"{self.line_spans}-{lineno_id}" if self.line_spans and not inline else '',
                 lineanchors=(
-                    "{}-{:d}".format(self.line_anchors, code_block_count) if self.line_anchors and not inline else ""
+                    f"{self.line_anchors}-{lineno_id}" if self.line_anchors and not inline else ""
                 ),
                 anchorlinenos=self.anchor_linenums if not inline else False
             )
@@ -411,7 +435,7 @@ class Highlight(object):
                     else:
                         classes = ' ' + m.group(2).lstrip() if m.group(2) else ''
 
-                    code = '{}<{}{}{}{}>{}'.format(code[:start], m.group(1), id_str, classes, attr_str, code[end:])
+                    code = f'{code[:start]}<{m.group(1)}{id_str}{classes}{attr_str}>{code[end:]}'
 
         elif inline:
             # Format inline code for a JavaScript Syntax Highlighter by specifying language.
@@ -430,7 +454,7 @@ class Highlight(object):
                 class_names.insert(0, self.language_prefix + language)
             class_str = CLASS_ATTR.format(' '.join(class_names)) if class_names else ''
             id_str = ID_ATTR.format(id_value) if id_value else ''
-            attr_str = ' ' + ' '.join('{k}="{v}"'.format(k=k, v=v) for k, v in attrs.items()) if attrs else ''
+            attr_str = ' ' + ' '.join(f'{k}="{v}"' for k, v in attrs.items()) if attrs else ''
             if not self.code_attr_on_pre:
                 highlight_class = (CLASS_ATTR.format(css_class)) if css_class else ''
                 code = CODE_WRAP.format(highlight_class, id_str, class_str, attr_str, self.escape(src))
@@ -450,7 +474,7 @@ class Highlight(object):
             if id_str:  # pragma: no cover
                 attributes['id'] = id_str
             for k, v in attrs:  # pragma: no cover
-                attributes[k] = v
+                attributes[k] = v  # noqa: PERF403
 
             el = etree.Element('code', attributes)
             el.text = code
@@ -466,7 +490,7 @@ class HighlightTreeprocessor(Treeprocessor):
         """Initialize."""
 
         self.ext = ext
-        super(HighlightTreeprocessor, self).__init__(md)
+        super().__init__(md)
 
     def code_unescape(self, text):
         """Unescape code."""
@@ -497,11 +521,13 @@ class HighlightTreeprocessor(Treeprocessor):
                     code_attr_on_pre=self.config['code_attr_on_pre'],
                     auto_title=self.config['auto_title'],
                     auto_title_map=self.config['auto_title_map'],
-                    pygments_lang_class=self.config['pygments_lang_class']
+                    pygments_lang_class=self.config['pygments_lang_class'],
+                    stripnl=self.config['stripnl'],
+                    default_lang=self.config['default_lang']
                 )
                 placeholder = self.md.htmlStash.store(
                     code.highlight(
-                        self.code_unescape(block[0].text),
+                        self.code_unescape(block[0].text).rstrip('\n'),
                         '',
                         self.config['css_class'],
                         code_block_count=self.ext.pygments_code_block
@@ -523,7 +549,7 @@ class HighlightExtension(Extension):
         """Initialize."""
 
         self.config = copy.deepcopy(DEFAULT_CONFIG)
-        super(HighlightExtension, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def get_pymdownx_highlight_settings(self):
         """Get the specified extension."""
@@ -536,7 +562,7 @@ class HighlightExtension(Extension):
         if target is None:
             target = {}
             config_clone = copy.deepcopy(DEFAULT_CONFIG)
-            for k, v in config_clone.items():
+            for k in config_clone.keys():
                 target[k] = config_clone[k][0]
 
         return target

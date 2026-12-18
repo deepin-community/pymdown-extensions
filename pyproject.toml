@@ -9,7 +9,7 @@ name = "pymdown-extensions"
 description = "Extension pack for Python Markdown."
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.7"
+requires-python = ">=3.8"
 authors = [
     { name = "Isaac Muse", email = "Isaac.Muse@gmail.com" },
 ]
@@ -19,8 +19,12 @@ keywords = [
 ]
 dynamic = [
     "classifiers",
-    "dependencies",
     "version",
+]
+
+dependencies = [
+    "Markdown>=3.6",
+    "pyyaml"
 ]
 
 [project.urls]
@@ -29,6 +33,14 @@ Homepage = "https://github.com/facelessuser/pymdown-extensions"
 [tool.hatch.version]
 source = "code"
 path = "pymdownx/__meta__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[project.optional-dependencies]
+extra = [
+    "Pygments>=2.12"
+]
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -55,7 +67,6 @@ include = [
     "/.coveragerc",
     "/mkdocs.yml",
     "/run_tests.py",
-    "/tox.ini",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -64,3 +75,90 @@ include = [
 ]
 
 [tool.hatch.metadata.hooks.custom]
+
+[tool.ruff]
+line-length = 120
+
+extend-exclude = [
+    "build/*",
+    ".tox/*",
+    "site/*",
+    "tools/tags/*",
+    "node_modules/*",
+    "*_db.py",
+    "dist/*"
+]
+
+lint.select = [
+    "A",    # flake8-builtins
+    "B",    # flake8-bugbear
+    "D",    # pydocstyle
+    "C4",   # flake8-comprehensions
+    "N",    # pep8-naming
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "PGH",  # pygrep-hooks
+    "RUF",  # ruff
+    # "UP",   # pyupgrade
+    "W",    # pycodestyle
+    "YTT",  # flake8-2020,
+    "PERF"  # Perflint
+]
+
+lint.ignore = [
+    "E741",
+    "D202",
+    "D401",
+    "D212",
+    "D203",
+    "N802",
+    "N801",
+    "N803",
+    "N806",
+    "N813",
+    "N818",
+    "RUF012",
+    "RUF005"
+]
+
+[tool.tox]
+legacy_tox_ini = """
+    [tox]
+    isolated_build = true
+    envlist =
+        {py38,py39,py310,py311,py312,py313}, lint, documents
+
+    [testenv]
+    passenv = LANG
+    deps=
+        .[extra]
+        -r requirements/test.txt
+    commands=
+        {envbindir}/py.test --cov pymdownx --cov-append {toxinidir}
+        {envbindir}/coverage html -d {envtmpdir}/coverage
+        {envbindir}/coverage xml
+        {envbindir}/coverage report --show-missing
+
+    [testenv:documents]
+    deps=
+        -r requirements/docs.txt
+        .[extra]
+    commands=
+        {envpython} -m pip install .
+        {envpython} -m mkdocs build --clean --verbose --strict
+        {envpython} -m pyspelling
+
+    [testenv:lint]
+    deps=
+        -r requirements/lint.txt
+    commands=
+        {envbindir}/ruff check {toxinidir}
+
+    [flake8]
+    exclude=build/*,.tox/*,.c9/*,site/*,tools/tags/*,node_modules/*,*_db.py,dist/*
+    max-line-length=120
+    ignore=D202,N802,D203,D401,W504,N813,E741,N818
+
+    [pytest]
+    addopts=--ignore=tools --ignore=node_modules
+"""
